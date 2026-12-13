@@ -1,0 +1,37 @@
+{
+  "name": "@open-mtlms/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The one database schema shared by console-api, admin-api and learner-api. Prisma is used only to generate Kysely types and the offline SQL diff; migrations are plain SQL in db/migrations.",
+  "exports": {
+    "./email-delivery": {
+      "types": "./email-delivery.d.ts",
+      "default": "./email-delivery.cjs"
+    },
+    "./platform-integrations": {
+      "types": "./platform-integrations.d.ts",
+      "default": "./platform-integrations.cjs"
+    }
+  },
+  "files": [
+    "email-delivery.cjs",
+    "email-delivery.d.ts",
+    "platform-integrations.cjs",
+    "platform-integrations.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "gen:types": "prisma generate && node scripts/sync-types.mjs",
+    "check:types": "prisma generate && node scripts/sync-types.mjs --check",
+    "migration:diff": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.0",
+    "prisma-kysely": "^2.3.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sesv2": "3.1021.0",
+    "ipaddr.js": "2.3.0",
+    "nodemailer": "10.6.6"
+  }
+}
