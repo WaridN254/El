@@ -230,6 +230,34 @@ services:
           name: elearn-warid-test-admin
           envVarKey: RENDER_EXTERNAL_URL
 
+  # Per-school storefront: Render builds the hostname from the service name, so
+  # a school with slug "lolox" is served at https://lolox.onrender.com. The name
+  # MUST equal the tenant slug (lowercase letters, numbers, hyphens) and must not
+  # be a reserved subdomain (www, admin, api, console, api-console, api-admin,
+  # assets). Add one block like this per school, copying the four env vars below.
+  - type: web
+    runtime: node
+    name: lolox
+    plan: free
+    region: frankfurt
+    buildCommand: bash deploy/render/service.sh build web
+    startCommand: bash deploy/render/service.sh start web
+    envVars:
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_ROOT_DOMAIN
+        value: "onrender.com"
+      - key: ELEARN_API_ORIGIN
+        fromService:
+          type: web
+          name: elearn-warid-test-learner-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NEXT_PUBLIC_PLATFORM_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-admin
+          envVarKey: RENDER_EXTERNAL_URL
+
   - type: keyvalue
     name: elearn-warid-test-kv
     plan: free
