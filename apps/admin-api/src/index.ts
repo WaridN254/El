@@ -14,6 +14,7 @@ import config, { assertProductionConfig } from "./config";
 import { waitForDBConnection } from "./db/connection";
 import { startPlatformIntegrations } from "./config/platform-integrations";
 import { getRedisClient, closeRedisClient } from "./lib/redis";
+import { redisConnection } from "./queues/connection";
 import logger from "./utils/logger";
 import {
   startFooterSyncSweep,
@@ -379,6 +380,7 @@ const startWorker = async () => {
       await stopPagePlanAIWorker();
       await pagePlanAIQueue.close();
       await gracefulShutdown(server, signal);
+      redisConnection.disconnect();
       // Database connections will be automatically closed by the pool's idle timeout
       // and cleaned up when the process exits
       logger.info(`Worker ${process.pid}: Shutdown complete`);
