@@ -115,14 +115,18 @@ export function CurrentSubscriptionBanner({
 
             {/* Center: Billing details */}
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <div className="flex items-center gap-1.5">
-                <CreditCard className="text-muted-foreground h-3.5 w-3.5" />
-                <span className="text-muted-foreground">Price:</span>
-                <span className="font-medium">
-                  {formatPrice(subscription.price_snapshot, subscription.currency)}
-                  {!signupTrial && (subscription.billing_cycle === "MONTHLY" ? "/mo" : "/yr")}
-                </span>
-              </div>
+              {signupTrial ? (
+                <span className="font-medium">No charge</span>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <CreditCard className="text-muted-foreground h-3.5 w-3.5" />
+                  <span className="text-muted-foreground">Price:</span>
+                  <span className="font-medium">
+                    {formatPrice(subscription.price_snapshot, subscription.currency)}
+                    {subscription.billing_cycle === "MONTHLY" ? "/mo" : subscription.billing_cycle === "TWO_YEARLY" ? "/2yr" : "/yr"}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center gap-1.5">
                 <CalendarDays className="text-muted-foreground h-3.5 w-3.5" />
                 <span className="text-muted-foreground">

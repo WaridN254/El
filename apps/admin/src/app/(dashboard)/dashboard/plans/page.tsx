@@ -13,7 +13,7 @@ import { EligibilityDialog } from "@/components/plans/EligibilityDialog";
 import { PaymentProcessingDialog } from "@/components/plans/PaymentProcessingDialog";
 import { PlanComparisonTable } from "@/components/plans/PlanComparisonTable";
 import { TenantSelector } from "@/components/tenant-selector";
-import { plansApi } from "@/lib/api/plans";
+import { plansApi, type PlanBillingCycle } from "@/lib/api/plans";
 import { isSignupTrial, subscriptionsApi } from "@/lib/api/subscriptions";
 import { applicationKeys } from "@/lib/hooks/use-applications";
 import { useCurrency } from "@/lib/hooks/use-currency";
@@ -30,6 +30,7 @@ import { useTenantStore } from "@/lib/stores/tenant-store";
 const PAYMENT_AWAIT_WINDOW_MS = 5 * 60 * 1000;
 const PROCESSING_POLL_INTERVAL_MS = 2000;
 const PROCESSING_DURATION_MS = 10000;
+const BILLING_CYCLES: PlanBillingCycle[] = ["MONTHLY", "YEARLY", "TWO_YEARLY"];
 
 export default function PlansPage() {
   const { toast } = useToast();
@@ -50,9 +51,7 @@ export default function PlansPage() {
   const cancelSubscription = useCancelSubscription();
 
   // Local state
-  const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "YEARLY" | "TWO_YEARLY">(
-    "YEARLY"
-  );
+  const [preferredCycle, setPreferredCycle] = useState<PlanBillingCycle>("YEARLY");
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
@@ -62,57 +61,20 @@ export default function PlansPage() {
   const paymentWindowOpenedAt = useRef<number | null>(null);
   const checkoutId = useRef<string | null>(null);
 
-  // Enforce sort_order from backend (defensive: backend already sorts).
-  // Free plans are deprecated and hidden from the comparison table per
-  // product direction, so we filter out any purchase_mode === "FREE" rows.
-  //
-  // Per product direction we now expose ONLY the "Scale" plan (Starter and
-  // Growth are hidden). Plan names are entered manually in core-admin and may
-  // carry a prefix (e.g. "LMS Scale"), so we match case-insensitively on the
-  // plan_name CONTAINING "scale" ("Scale"/"SCALE"/"LMS Scale", etc.).
   const sortedPlans = useMemo(() => {
-    if (!plans) return [];
-    return [...plans]
-      .filter((p) => p.purchase_mode !== "FREE")
-      .filter((p) => p.plan_name?.toLowerCase().includes("scale"))
+    return (plans ?? [])
+      .filter((plan) =>
+        plan.purchase_mode === "PAID" &&
+        BILLING_CYCLES.some((cycle) => plan.checkout_prices?.[currency][cycle] != null)
+      )
       .sort((a, b) => a.sort_order - b.sort_order);
-  }, [plans]);
-
-  // Compute yearly savings percentage from first plan that supports both cycles
-  const yearlySavingsPercent = useMemo(() => {
-    if (!sortedPlans || sortedPlans.length === 0) return undefined;
-    const bothPlan = sortedPlans.find(
-      (p) =>
-        (p.pricing_frequency === "BOTH" || p.pricing_frequency === "ALL") &&
-        (currency === "INR" ? p.price_monthly_inr : p.price_monthly_usd) > 0
-    );
-    if (!bothPlan) return undefined;
-    const monthly =
-      currency === "INR"
-        ? bothPlan.price_monthly_inr
-        : bothPlan.price_monthly_usd;
-    const yearly =
-      currency === "INR"
-        ? bothPlan.price_yearly_inr
-        : bothPlan.price_yearly_usd;
-    if (monthly === 0) return undefined;
-    return Math.round((1 - yearly / (monthly * 12)) * 100);
-  }, [sortedPlans, currency]);
-
-  // Compute two-yearly savings percentage from first plan that supports ALL cycles
-  const twoYearlySavingsPercent = useMemo(() => {
-    if (!sortedPlans || sortedPlans.length === 0) return undefined;
-    const allPlan = sortedPlans.find(
-      (p) =>
-        (p.pricing_frequency === "ALL" || p.pricing_frequency === "BOTH") &&
-        (currency === "INR" ? p.price_monthly_inr : p.price_monthly_usd) > 0
-    );
-    if (!allPlan) return undefined;
-    const monthly = currency === "INR" ? allPlan.price_monthly_inr : allPlan.price_monthly_usd;
-    const twoYearly = currency === "INR" ? allPlan.price_two_yearly_inr : allPlan.price_two_yearly_usd;
-    if (monthly === 0) return undefined;
-    return Math.round((1 - twoYearly / (monthly * 24)) * 100);
-  }, [sortedPlans, currency]);
+  }, [plans, currency]);
+  const availableCycles = BILLING_CYCLES.filter((cycle) =>
+    sortedPlans.some((plan) => plan.checkout_prices[currency][cycle] != null)
+  );
+  const billingCycle = availableCycles.includes(preferredCycle)
+    ? preferredCycle
+    : availableCycles[0] ?? preferredCycle;
 
   // Current plan version ID, treat as null during scheduled cancellation
   // so all plans show "Get Started" buttons instead of "Current Plan"
@@ -139,7 +101,7 @@ export default function PlansPage() {
   const handleConfirmSubscribe = useCallback(
     async (
       planVersionId: string,
-      cycle: "MONTHLY" | "YEARLY" | "TWO_YEARLY",
+      cycle: PlanBillingCycle,
       provider: "RAZORPAY" | "STRIPE" | "PESAPAL"
     ) => {
       setIsSubscribing(true);
@@ -302,12 +264,13 @@ export default function PlansPage() {
       )}
 
       {/* Billing toggle */}
-      <BillingToggle
-        billingCycle={billingCycle}
-        onToggle={setBillingCycle}
-        yearlySavingsPercent={yearlySavingsPercent}
-        twoYearlySavingsPercent={twoYearlySavingsPercent}
-      />
+      {availableCycles.length > 1 && (
+        <BillingToggle
+          availableCycles={availableCycles}
+          billingCycle={billingCycle}
+          onToggle={setPreferredCycle}
+        />
+      )}
 
       {/* Plans comparison table */}
       {plansLoading && (

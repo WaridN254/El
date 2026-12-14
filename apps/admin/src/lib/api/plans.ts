@@ -6,6 +6,8 @@ import { apiClient } from "./axios";
 
 const BASE = "/tenant/plans";
 
+export type PlanBillingCycle = "MONTHLY" | "YEARLY" | "TWO_YEARLY";
+
 export interface PlanListItem {
   id: string;
   plan_id: string;
@@ -23,6 +25,7 @@ export interface PlanListItem {
   price_two_yearly_inr: number;
   price_two_yearly_usd: number;
   is_active: boolean;
+  checkout_prices: Record<"INR" | "USD", Record<PlanBillingCycle, number | null>>;
 }
 
 export interface PlanProductItem {

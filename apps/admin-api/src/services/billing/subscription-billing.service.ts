@@ -177,19 +177,9 @@ class SubscriptionBillingService {
       throw new BadRequestError("This plan version is not published and cannot be purchased");
     }
 
-    if (planVersion.pricing_frequency === "MONTHLY" && billing_cycle !== "MONTHLY") {
-      throw new BadRequestError("This plan version only supports monthly billing");
+    if (plansRepository.getCheckoutPrice(planVersion, billing_cycle, currency) === null) {
+      throw new BadRequestError("This plan is unavailable for the selected billing period and currency.");
     }
-    if (planVersion.pricing_frequency === "YEARLY" && billing_cycle !== "YEARLY") {
-      throw new BadRequestError("This plan version only supports yearly billing");
-    }
-    if (planVersion.pricing_frequency === "TWO_YEARLY" && billing_cycle !== "TWO_YEARLY") {
-      throw new BadRequestError("This plan version only supports two-yearly billing");
-    }
-    if (planVersion.pricing_frequency === "BOTH" && billing_cycle !== "MONTHLY" && billing_cycle !== "YEARLY" && billing_cycle !== "TWO_YEARLY") {
-      throw new BadRequestError("This plan version supports monthly, yearly, or two-yearly billing only");
-    }
-    // ALL supports all three cycles, no restriction needed
 
     const eligibility = await this.checkEligibility(tenantId, plan_version_id, currency);
     if (!eligibility.can_subscribe && eligibility.conflicts && eligibility.conflicts.length > 0) {

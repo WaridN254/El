@@ -12,19 +12,19 @@ import {
 } from "@open-mtlms/core";
 import { AlertTriangle, Loader2, Zap } from "lucide-react";
 
-import type { PlanWithProducts } from "@/lib/api/plans";
+import type { PlanBillingCycle, PlanWithProducts } from "@/lib/api/plans";
 import { usePlanEligibility } from "@/lib/hooks/use-plans";
 
 export type PlanCheckoutProvider = "RAZORPAY" | "STRIPE" | "PESAPAL";
 
 interface EligibilityDialogProps {
   plan: PlanWithProducts | null;
-  billingCycle: "MONTHLY" | "YEARLY" | "TWO_YEARLY";
+  billingCycle: PlanBillingCycle;
   currency: "INR" | "USD";
   isOpen: boolean;
   onConfirm: (
     planVersionId: string,
-    billingCycle: "MONTHLY" | "YEARLY" | "TWO_YEARLY",
+    billingCycle: PlanBillingCycle,
     provider: PlanCheckoutProvider
   ) => void;
   onCancel: () => void;
@@ -32,12 +32,11 @@ interface EligibilityDialogProps {
 }
 
 function formatPrice(amount: number, currency: "INR" | "USD"): string {
-  if (amount === 0) return "Free";
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,
     minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -62,14 +61,8 @@ export function EligibilityDialog({
     setProvider(currency === "USD" ? "PESAPAL" : "RAZORPAY");
   }, [currency, isOpen]);
 
-  if (!plan) return null;
-
-  const price =
-    billingCycle === "TWO_YEARLY"
-      ? currency === "INR" ? plan.price_two_yearly_inr : plan.price_two_yearly_usd
-      : billingCycle === "YEARLY"
-        ? currency === "INR" ? plan.price_yearly_inr : plan.price_yearly_usd
-        : currency === "INR" ? plan.price_monthly_inr : plan.price_monthly_usd;
+  const price = plan?.checkout_prices?.[currency][billingCycle];
+  if (!plan || price == null) return null;
 
   const hasConflicts =
     eligibility && !eligibility.can_subscribe && eligibility.conflicts && eligibility.conflicts.length > 0;

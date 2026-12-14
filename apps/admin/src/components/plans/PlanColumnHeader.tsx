@@ -3,13 +3,13 @@
 import { Badge, Button, cn } from "@open-mtlms/core";
 import { ArrowUp, Check, Loader2, Zap } from "lucide-react";
 
-import type { PlanWithProducts } from "@/lib/api/plans";
+import type { PlanBillingCycle, PlanWithProducts } from "@/lib/api/plans";
 
 type PlanRelation = "current" | "upgrade" | "downgrade" | "new";
 
 interface PlanColumnHeaderProps {
   plan: PlanWithProducts;
-  billingCycle: "MONTHLY" | "YEARLY" | "TWO_YEARLY";
+  billingCycle: PlanBillingCycle;
   currency: "INR" | "USD";
   relation: PlanRelation;
   onSelect: (planVersionId: string) => void;
@@ -19,12 +19,11 @@ interface PlanColumnHeaderProps {
 }
 
 function formatPrice(amount: number, currency: "INR" | "USD"): string {
-  if (amount === 0) return "Free";
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,
     minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -39,57 +38,14 @@ export function PlanColumnHeader({
   isSubscribing,
 }: PlanColumnHeaderProps) {
   const isFree = plan.purchase_mode === "FREE";
-
-  const supportsMonthly =
-    plan.pricing_frequency === "MONTHLY" || plan.pricing_frequency === "BOTH" || plan.pricing_frequency === "ALL";
-  const supportsYearly =
-    plan.pricing_frequency === "YEARLY" || plan.pricing_frequency === "BOTH" || plan.pricing_frequency === "ALL";
-  const supportsTwoYearly =
-    plan.pricing_frequency === "TWO_YEARLY" || plan.pricing_frequency === "ALL" || plan.pricing_frequency === "BOTH";
-
-  const priceMonthly =
-    currency === "INR" ? plan.price_monthly_inr : plan.price_monthly_usd;
-  const priceYearly =
-    currency === "INR" ? plan.price_yearly_inr : plan.price_yearly_usd;
-  const priceTwoYearly =
-    currency === "INR" ? plan.price_two_yearly_inr : plan.price_two_yearly_usd;
-
-  // Determine displayed price based on billing cycle
-  let displayPrice: number;
-  let priceSuffix: string;
-  let subText: string | null = null;
-
-  if (isFree) {
-    displayPrice = 0;
-    priceSuffix = "";
-  } else if (billingCycle === "TWO_YEARLY" && supportsTwoYearly) {
-    displayPrice = priceTwoYearly;
-    priceSuffix = "/2yr";
-    if (priceTwoYearly > 0) {
-      const monthlyEquiv = Math.round((priceTwoYearly / 24) * 100) / 100;
-      subText = `≈ ${formatPrice(monthlyEquiv, currency)}/mo`;
-    }
-  } else if (billingCycle === "YEARLY" && supportsYearly) {
-    displayPrice = priceYearly;
-    priceSuffix = "/yr";
-    if (priceYearly > 0) {
-      const monthlyEquiv = Math.round((priceYearly / 12) * 100) / 100;
-      subText = `≈ ${formatPrice(monthlyEquiv, currency)}/mo`;
-    }
-  } else if (supportsMonthly) {
-    displayPrice = priceMonthly;
-    priceSuffix = "/mo";
-  } else if (supportsTwoYearly) {
-    displayPrice = priceTwoYearly;
-    priceSuffix = "/2yr";
-    subText = "2 Yearly only";
-  } else {
-    // Plan only supports yearly but user is viewing monthly
-    displayPrice = priceYearly;
-    priceSuffix = "/yr";
-    subText = "Yearly only";
-  }
-
+  const prices = plan.checkout_prices?.[currency];
+  const price = prices?.[billingCycle];
+  const monthly = prices?.MONTHLY;
+  const months = billingCycle === "MONTHLY" ? 1 : billingCycle === "YEARLY" ? 12 : 24;
+  const priceSuffix = billingCycle === "MONTHLY" ? "/mo" : billingCycle === "YEARLY" ? "/yr" : "/2yr";
+  const savings = monthly && price != null && months > 1
+    ? Math.min(99, Math.round((1 - price / (monthly * months)) * 100))
+    : 0;
   const isCurrent = relation === "current";
 
   return (
@@ -117,25 +73,26 @@ export function PlanColumnHeader({
       )}
 
       {/* Price */}
-      <div className="text-center">
-        <div className="flex items-baseline justify-center gap-1">
-          <span className="text-3xl font-bold tracking-tight">
-            {isFree ? "Free" : formatPrice(displayPrice, currency)}
-          </span>
-          {!isFree && displayPrice > 0 && (
+      {isFree ? (
+        <p className="text-3xl font-bold tracking-tight">Free</p>
+      ) : price != null ? (
+        <div className="text-center">
+          <div className="flex items-baseline justify-center gap-1">
+            <span className="text-3xl font-bold tracking-tight">{formatPrice(price, currency)}</span>
             <span className="text-muted-foreground text-sm">{priceSuffix}</span>
+          </div>
+          {months > 1 && (
+            <p className="text-muted-foreground mt-0.5 text-xs">≈ {formatPrice(price / months, currency)}/mo</p>
           )}
-        </div>
-        {subText && (
-          <p className="text-muted-foreground mt-0.5 text-xs">{subText}</p>
-        )}
-        {!isFree && displayPrice > 0 && (
+          {savings > 0 && <p className="text-primary mt-0.5 text-xs">Save {savings}% vs. monthly</p>}
           <p className="text-muted-foreground mt-0.5 text-xs">+18% taxes applicable</p>
-        )}
-      </div>
+        </div>
+      ) : (
+        <p className="text-muted-foreground text-sm">Unavailable for this billing period</p>
+      )}
 
       {/* CTA */}
-      {planSelectionLocked ? (
+      {!isFree && price == null ? null : planSelectionLocked ? (
         <Button variant="outline" size="sm" disabled className="w-full max-w-[160px]">
           Available after trial
         </Button>

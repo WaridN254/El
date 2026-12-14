@@ -3,6 +3,9 @@ import { db } from "../db/connection";
 import type { DB } from "../db/types";
 import type { billing_cycle, discount_type } from "../db/enums";
 
+type Currency = "INR" | "USD";
+type CheckoutPrices = Record<Currency, Record<billing_cycle, number | null>>;
+
 /** Minimal shape returned by findLatestPublishedFreePlanVersion */
 export interface FreePlanVersionRow {
   id: string;
@@ -39,6 +42,7 @@ export interface PlanListItem {
   price_two_yearly_inr: number;
   price_two_yearly_usd: number;
   is_active: boolean;
+  checkout_prices: CheckoutPrices;
 }
 
 export interface PlanProductItem {
@@ -85,6 +89,16 @@ export interface PlanVersionDetail {
   grace_period_days: number;
 }
 
+type PlanPricingKey = Extract<
+  keyof PlanVersionDetail,
+  `price_${string}` | `discount_${string}` | "pricing_frequency" | "purchase_mode"
+>;
+type PlanPricing = {
+  [Key in PlanPricingKey]: PlanVersionDetail[Key] extends number
+    ? number | string
+    : PlanVersionDetail[Key];
+};
+
 class PlansRepository {
   /**
    * List plans with active (published) versions for tenant subscription purchase.
@@ -94,23 +108,12 @@ class PlansRepository {
     const results = await db
       .selectFrom("plans")
       .innerJoin("plan_versions", "plan_versions.plan_id", "plans.id")
+      .selectAll("plan_versions")
       .select([
-        "plan_versions.id",
-        "plans.id as plan_id",
         "plans.code as plan_code",
         "plans.name as plan_name",
         "plans.description as plan_description",
         "plans.sort_order",
-        "plan_versions.version",
-        "plan_versions.price_monthly_inr",
-        "plan_versions.price_yearly_inr",
-        "plan_versions.price_monthly_usd",
-        "plan_versions.price_yearly_usd",
-        "plan_versions.purchase_mode",
-        "plan_versions.price_two_yearly_inr",
-        "plan_versions.price_two_yearly_usd",
-        "plan_versions.pricing_frequency",
-        "plan_versions.is_active",
       ])
       .where("plans.is_active", "=", true)
       .where("plans.is_public", "=", true)
@@ -137,6 +140,18 @@ class PlansRepository {
       price_two_yearly_usd: Number(r.price_two_yearly_usd ?? 0),
       pricing_frequency: r.pricing_frequency,
       is_active: r.is_active,
+      checkout_prices: {
+        INR: {
+          MONTHLY: this.getCheckoutPrice(r, "MONTHLY", "INR"),
+          YEARLY: this.getCheckoutPrice(r, "YEARLY", "INR"),
+          TWO_YEARLY: this.getCheckoutPrice(r, "TWO_YEARLY", "INR"),
+        },
+        USD: {
+          MONTHLY: this.getCheckoutPrice(r, "MONTHLY", "USD"),
+          YEARLY: this.getCheckoutPrice(r, "YEARLY", "USD"),
+          TWO_YEARLY: this.getCheckoutPrice(r, "TWO_YEARLY", "USD"),
+        },
+      },
     }));
   }
 
@@ -235,15 +250,32 @@ class PlansRepository {
     return basePrice;
   }
 
+  getCheckoutPrice(
+    planVersion: PlanPricing,
+    billingCycle: billing_cycle,
+    currency: Currency,
+  ): number | null {
+    const frequency = planVersion.pricing_frequency;
+    // Older versions marked BOTH can also have a configured two-year price.
+    if (
+      planVersion.purchase_mode !== "PAID" ||
+      (frequency !== billingCycle && frequency !== "ALL" && frequency !== "BOTH")
+    ) {
+      return null;
+    }
+    const price = this.getPrice(planVersion, billingCycle, currency);
+    return Number.isFinite(price) && price > 0 ? price : null;
+  }
+
   /**
    * Get price for a plan version by billing cycle and currency.
    * Applies plan version discounts (PERCENTAGE or FIXED).
    * Returns amount in main unit (INR or USD), not smallest unit.
    */
   getPrice(
-    planVersion: PlanVersionDetail,
+    planVersion: PlanPricing,
     billingCycle: billing_cycle,
-    currency: "INR" | "USD"
+    currency: Currency
   ): number {
     if (currency === "INR") {
       const base =
@@ -264,7 +296,7 @@ class PlansRepository {
           : billingCycle === "YEARLY"
             ? planVersion.discount_yearly_inr_value
             : planVersion.discount_monthly_inr_value;
-      return this.applyDiscount(base, discountType, discountValue);
+      return this.applyDiscount(Number(base), discountType, Number(discountValue));
     }
     const base =
       billingCycle === "TWO_YEARLY"
@@ -284,7 +316,7 @@ class PlansRepository {
         : billingCycle === "YEARLY"
           ? planVersion.discount_yearly_usd_value
           : planVersion.discount_monthly_usd_value;
-    return this.applyDiscount(base, discountType, discountValue);
+    return this.applyDiscount(Number(base), discountType, Number(discountValue));
   }
   /**
    * Fetch products for multiple plan versions in a single query.
