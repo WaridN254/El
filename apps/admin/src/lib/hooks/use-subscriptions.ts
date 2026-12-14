@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  isSignupTrial,
   subscriptionsApi,
   type CreateCheckoutBody,
   type ReactivateBody,
@@ -23,6 +24,11 @@ export function useCurrentSubscription() {
     queryKey: [...subscriptionKeys.current, selectedTenantId],
     queryFn: () => subscriptionsApi.getCurrent(),
     enabled: !!selectedTenantId,
+    refetchInterval: ({ state }) => {
+      const subscription = state.data;
+      if (!isSignupTrial(subscription) || subscription.status !== "TRIALING") return false;
+      return Math.max(1000, Date.parse(subscription.current_period_end) - Date.now());
+    },
   });
 }
 

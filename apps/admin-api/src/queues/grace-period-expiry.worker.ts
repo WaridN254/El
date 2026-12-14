@@ -9,6 +9,9 @@ let worker: Worker | null = null;
 
 async function processJob(job: Job): Promise<void> {
   switch (job.name) {
+    case "process-expired-signup-trials":
+      await subscriptionBillingService.processExpiredSignupTrials();
+      break;
     case "process-expired-grace-periods":
       await handleProcessExpiredGracePeriods(
         job.data as ProcessExpiredGracePeriodsJob

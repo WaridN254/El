@@ -14,6 +14,7 @@ interface PlanColumnHeaderProps {
   relation: PlanRelation;
   onSelect: (planVersionId: string) => void;
   onActivateFreePlan?: (planVersionId: string) => void;
+  planSelectionLocked?: boolean;
   isSubscribing: boolean;
 }
 
@@ -34,6 +35,7 @@ export function PlanColumnHeader({
   relation,
   onSelect,
   onActivateFreePlan,
+  planSelectionLocked,
   isSubscribing,
 }: PlanColumnHeaderProps) {
   const isFree = plan.purchase_mode === "FREE";
@@ -133,7 +135,11 @@ export function PlanColumnHeader({
       </div>
 
       {/* CTA */}
-      {isCurrent ? (
+      {planSelectionLocked ? (
+        <Button variant="outline" size="sm" disabled className="w-full max-w-[160px]">
+          Available after trial
+        </Button>
+      ) : isCurrent ? (
         <Button variant="outline" size="sm" disabled className="w-full max-w-[160px]">
           <Check className="mr-1.5 h-3.5 w-3.5" />
           Current Plan

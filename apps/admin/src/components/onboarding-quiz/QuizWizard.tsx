@@ -257,6 +257,7 @@ export function QuizWizard() {
     return (
       <WizardLayout stage="live">
         <RevealCelebration
+          signupTrial
           orgName={result.name ?? orgName}
           subdomainUrl={subdomainUrl}
           onOpenDashboard={handleOpenDashboard}

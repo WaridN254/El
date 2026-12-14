@@ -14,7 +14,7 @@ import { PaymentProcessingDialog } from "@/components/plans/PaymentProcessingDia
 import { PlanComparisonTable } from "@/components/plans/PlanComparisonTable";
 import { TenantSelector } from "@/components/tenant-selector";
 import { plansApi } from "@/lib/api/plans";
-import { subscriptionsApi } from "@/lib/api/subscriptions";
+import { isSignupTrial, subscriptionsApi } from "@/lib/api/subscriptions";
 import { applicationKeys } from "@/lib/hooks/use-applications";
 import { useCurrency } from "@/lib/hooks/use-currency";
 import { entitlementKeys, useEntitlements } from "@/lib/hooks/use-entitlements";
@@ -42,6 +42,7 @@ export default function PlansPage() {
   const { data: plans, isLoading: plansLoading } = usePlansWithProducts();
   const { data: currentSubscription, refetch: refetchSubscription } =
     useCurrentSubscription();
+  const signupTrialActive = isSignupTrial(currentSubscription) && currentSubscription.status === "TRIALING";
   const { data: entitlements } = useEntitlements(tenantId ?? undefined);
 
   // Mutations
@@ -119,7 +120,7 @@ export default function PlansPage() {
     !!currentSubscription?.cancelled_at &&
     currentSubscription.status !== "CANCELLED" &&
     currentSubscription.status !== "EXPIRED";
-  const currentPlanVersionId = isCancellationScheduled
+  const currentPlanVersionId = isCancellationScheduled || currentSubscription?.status === "EXPIRED"
     ? null
     : (currentSubscription?.plan_version_id ?? null);
 
@@ -323,6 +324,7 @@ export default function PlansPage() {
           entitlements={entitlements}
           onSelectPlan={handleSelectPlan}
           onActivateFreePlan={handleActivateFreePlan}
+          planSelectionLocked={signupTrialActive}
           isSubscribing={isSubscribing}
         />
       )}

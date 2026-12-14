@@ -31,4 +31,9 @@ export async function registerGracePeriodExpiryJob(): Promise<void> {
       data: { triggeredBy: "schedule" } satisfies ProcessExpiredGracePeriodsJob,
     }
   );
+  await gracePeriodExpiryQueue.upsertJobScheduler(
+    "signup-trial-expiry-scheduler",
+    { every: 5 * 60 * 1000 },
+    { name: "process-expired-signup-trials" }
+  );
 }

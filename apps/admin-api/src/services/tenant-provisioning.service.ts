@@ -13,7 +13,6 @@ import { buildTenantLayout } from "../lib/page-seeds";
 import type { CreatorIntentProfile, QuizAnswers } from "../lib/creator-intent/types";
 import coursesRepository from "../repositories/courses.repository";
 import pagesRepository from "../repositories/pages.repository";
-import plansRepository from "../repositories/plans.repository";
 import tenantDomainService from "./tenant-domain.service";
 import organizationService from "./organization.service";
 import academyPickAIService from "./academy-pick-ai.service";
@@ -227,15 +226,9 @@ class TenantProvisioningService {
     // 0a. Pre-flight check that the FREE plan exists, so we fail loudly
     // *before* any DB writes if ops haven't published one. The actual
     // allocation runs INSIDE the provisioning trx via
-    // subscriptionBillingService.activateFreePlanWithExistingTrx, this
+    // subscriptionBillingService.startSignupTrial, this
     // lookup is just a 400 gate.
-    const freePlan = await plansRepository.findLatestPublishedFreePlanVersion();
-    if (!freePlan) {
-      throw new BadRequestError(
-        "No PUBLISHED FREE plan_version is configured. " +
-          "An operator must publish a FREE plan version before tenants can sign up.",
-      );
-    }
+    const freePlan = await subscriptionBillingService.getSignupTrialPlan();
 
     // 1. Deterministic baseline (also fed to the AI model as anchor).
     const detPick = pickDefaultTemplate(input.quiz_answers, orgName);
@@ -307,7 +300,7 @@ class TenantProvisioningService {
     // self-serve subscribe flow runs.
     type AllocationT = Awaited<
       ReturnType<
-        typeof subscriptionBillingService.activateFreePlanWithExistingTrx
+        typeof subscriptionBillingService.startSignupTrial
       >
     >;
     let allocation: AllocationT | undefined;
@@ -346,21 +339,9 @@ class TenantProvisioningService {
         })
         .execute();
 
-      // 4b. Auto-assign the latest published FREE plan by composing the
-      // canonical `subscriptionBillingService.activateFreePlan` flow
-      // INSIDE this trx via its trx-accepting variant. This produces rows
-      // byte-identical to a self-serve "Subscribe" on the plans page:
-      //   - 1 `subscriptions` row (status=ACTIVE, billing_cycle=YEARLY,
-      //     billing_provider_name=FREE, period_end=now+10y, prices=0)
-      //   - N `entitlements` rows (source='PLAN', linked via
-      //     source_subscription_id)
-      //   - M `tenant_applications` rows (source='SUBSCRIPTION', linked
-      //     via source_subscription_id)
-      // The post-trx hooks (subscription_events audit, tenants.status
-      // activation, FREE_PLAN_ACTIVATED welcome email) are fired AFTER
-      // this trx commits, see `runFreePlanActivationPostTrx` below.
+      // 4b. Start the trial in the same transaction as school creation.
       allocation =
-        await subscriptionBillingService.activateFreePlanWithExistingTrx(
+        await subscriptionBillingService.startSignupTrial(
           tenantId,
           freePlan.id,
           trx,
@@ -399,29 +380,9 @@ class TenantProvisioningService {
 
     const subdomainUrl = storefrontUrlForSlug(slug);
 
-    // 6. Fire the canonical post-trx hooks for the free-plan activation.
-    // Mirrors what `subscriptionBillingService.activateFreePlan` runs
-    // after its own trx commits in the self-serve flow:
-    //   - subscription_events row with event_type=CREATED, source=API
-    //   - tenants.status = ACTIVE (idempotent, already set in the trx)
-    //   - FREE_PLAN_ACTIVATED welcome email queued (BullMQ, fire-and-forget)
-    // Each underlying helper swallows its own errors, so this call cannot
-    // throw, we still wrap to be explicit about the contract.
+    // 6. Audit the trial after the school and its entitlements commit.
     if (allocation) {
-      try {
-        await subscriptionBillingService.runFreePlanActivationPostTrx({
-          subscriptionId: allocation.subscription_id,
-          tenantId,
-          planName: allocation.plan_name,
-        });
-      } catch (err) {
-        logger.warn(
-          `Free-plan post-trx hooks failed (non-fatal, provisioning already committed) ` +
-            `tenant=${tenantId} sub=${allocation.subscription_id} reason=${
-              err instanceof Error ? err.message : String(err)
-            }`,
-        );
-      }
+      await subscriptionBillingService.recordSignupTrialStarted(allocation.subscription_id, tenantId);
     }
 
     // 6b. Enqueue the deferred finalize step. This runs the heavy tail.

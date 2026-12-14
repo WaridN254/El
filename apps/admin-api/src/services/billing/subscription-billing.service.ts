@@ -22,6 +22,7 @@ import { buildRenewalQuote, type RenewalQuote } from "./renewal-quote";
 import { isCompletedPesapalPayment, PesapalBillingAdapter } from "./adapters/pesapal.adapter";
 
 const GRACE_PERIOD_DAYS = 7;
+const SIGNUP_TRIAL_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** GST rate applied on top of base plan price for Razorpay billing and price snapshots. */
 const TAX_RATE = 0.18;
@@ -160,6 +161,7 @@ class SubscriptionBillingService {
     tenantId: string,
     params: CreateCheckoutParams
   ): Promise<CreateCheckoutResult> {
+    await this.ensureSignupTrialEnded(tenantId);
     const { plan_version_id, billing_cycle, currency, trial_days = 0, provider: providerName = "RAZORPAY" } = params;
 
     const planVersion = await plansRepository.getPlanVersionById(plan_version_id);
@@ -475,15 +477,6 @@ class SubscriptionBillingService {
     const currentSub = await subscriptionRepository.findBlockingByTenant(tenantId);
     const newProducts = await subscriptionRepository.getPlanVersionProducts(planVersionId);
 
-    if (!currentSub) {
-      return {
-        can_subscribe: true,
-        is_upgrade: false,
-        is_downgrade: false,
-        trial_available: true,
-      };
-    }
-
     // Read actual usage from counters (subscription-independent)
     const usageMap = await usageService.getAllUsage(tenantId);
     const rawConflicts: Array<{ product_code: string; current_used: number; new_limit: number }> = [];
@@ -526,12 +519,12 @@ class SubscriptionBillingService {
       is_upgrade: isUpgrade,
       is_downgrade: isDowngrade,
       conflicts,
-      current_subscription: {
+      ...(currentSub ? { current_subscription: {
         id: currentSub.id,
         plan_version_id: currentSub.plan_version_id,
         plan_name: currentSub.plan_name_snapshot,
         status: currentSub.status,
-      },
+      } } : { trial_available: true }),
     };
   }
 
@@ -1365,13 +1358,13 @@ class SubscriptionBillingService {
    *
    * For callers that already own a transaction (e.g., onboarding auto-
    * provisioning that creates the tenant in the same trx), use
-   * `activateFreePlanWithExistingTrx` instead and run
-   * `runFreePlanActivationPostTrx` after committing.
+   * `startSignupTrial` instead.
    */
   async activateFreePlan(
     tenantId: string,
     planVersionId: string
   ): Promise<{ subscription_id: string }> {
+    await this.ensureSignupTrialEnded(tenantId);
     const { planVersion, now, periodEnd } =
       await this._validateFreePlanActivation(tenantId, planVersionId);
 
@@ -1408,26 +1401,19 @@ class SubscriptionBillingService {
     return { subscription_id: subscriptionId };
   }
 
+  async getSignupTrialPlan() {
+    const plan = await plansRepository.findLatestPublishedFreePlanVersion();
+    if (!plan) {
+      throw new BadRequestError("Publish a free plan version to enable school signup trials.");
+    }
+    return plan;
+  }
+
   /**
-   * Activate a FREE plan inside a caller-owned transaction.
-   *
-   * Used by `tenant-provisioning.service` (and any future caller) that
-   * needs the free-plan side effects to commit atomically with their own
-   * larger transaction (e.g., tenant + membership + plan + subdomain in
-   * one shot).
-   *
-   * Differences vs `activateFreePlan`:
-   *   - Caller provides the trx; this method does NOT open one.
-   *   - External-provider cancellation is SKIPPED. Rationale: brand-new
-   *     tenants can't have existing external subscriptions to cancel.
-   *     If a future caller invokes this for an established tenant with
-   *     external subs, they should run that cleanup separately.
-   *   - Post-trx hooks are NOT fired here. The caller MUST invoke
-   *     `runFreePlanActivationPostTrx` after committing their trx.
-   *     that's what makes the resulting rows byte-identical to a
-   *     self-serve activation.
+   * Grant a new school 14 days of access using the published free plan's
+   * entitlements. The caller owns the transaction that creates the school.
    */
-  async activateFreePlanWithExistingTrx(
+  async startSignupTrial(
     tenantId: string,
     planVersionId: string,
     trx: Transaction<DB>
@@ -1438,13 +1424,14 @@ class SubscriptionBillingService {
     plan_id: string;
     plan_version: number;
   }> {
-    const { planVersion, now, periodEnd } =
+    const { planVersion, now } =
       await this._validateFreePlanActivation(tenantId, planVersionId);
+    const periodEnd = new Date(now.getTime() + SIGNUP_TRIAL_MS);
 
     const subscriptionId = ulid();
 
     await this._runFreePlanActivationInTrx(
-      { tenantId, planVersionId, planVersion, now, periodEnd, subscriptionId },
+      { tenantId, planVersionId, planVersion, now, periodEnd, subscriptionId, signupTrial: true },
       trx
     );
 
@@ -1459,7 +1446,7 @@ class SubscriptionBillingService {
 
   /**
    * Pre-flight checks shared by both `activateFreePlan` and
-   * `activateFreePlanWithExistingTrx`. Validates the plan version exists,
+   * `startSignupTrial`. Validates the plan version exists,
    * is published, and is FREE; runs the same usage-conflict check the
    * paid checkout flow runs. Returns the loaded plan version + computed
    * timestamps so callers don't redo the work.
@@ -1512,9 +1499,7 @@ class SubscriptionBillingService {
    *   2. Archive existing PLAN-sourced entitlements (`is_active=false`).
    *   3. Cancel existing ACTIVE/TRIALING subscriptions and their linked
    *      tenant_applications.
-   *   4. Insert the new `subscriptions` row (status=ACTIVE,
-   *      billing_cycle=YEARLY, billing_provider_name=FREE, prices=0,
-   *      period_end=now+10y).
+   *   4. Insert the free subscription or the time-limited signup trial.
    *   5. Reconcile `tenant_applications` (insert with race handling, or
    *      reactivate if a suspended row exists).
    *   6. Snapshot `entitlements` from plan_version_products with
@@ -1530,10 +1515,11 @@ class SubscriptionBillingService {
       now: Date;
       periodEnd: Date;
       subscriptionId: string;
+      signupTrial?: boolean;
     },
     trx: Transaction<DB>
   ): Promise<void> {
-    const { tenantId, planVersionId, planVersion, now, periodEnd, subscriptionId } = input;
+    const { tenantId, planVersionId, planVersion, now, periodEnd, subscriptionId, signupTrial } = input;
 
     await sql`SELECT pg_advisory_xact_lock(hashtext('subscription_billing'), hashtext(${tenantId}))`.execute(trx);
 
@@ -1561,7 +1547,7 @@ class SubscriptionBillingService {
         plan_name_snapshot: planVersion.plan_name,
         plan_version_snapshot: planVersion.version,
         billing_cycle: "YEARLY",
-        currency: "INR",
+        currency: signupTrial ? "USD" : "INR",
         original_price: 0,
         price_snapshot: 0,
         billing_provider_id: null,
@@ -1569,7 +1555,7 @@ class SubscriptionBillingService {
         started_at: now,
         current_period_start: now,
         current_period_end: periodEnd,
-        status: "ACTIVE",
+        status: signupTrial ? "TRIALING" : "ACTIVE",
         billing_provider_name: "FREE",
         created_at: now,
         updated_at: now,
@@ -1646,16 +1632,11 @@ class SubscriptionBillingService {
     }
   }
 
-  /**
-   * Post-transaction hooks for free-plan activation. Records the
-   * `subscription_events` audit row, sets `tenants.status='ACTIVE'`, and
-   * fire-and-forget queues the FREE_PLAN_ACTIVATED welcome email.
-   *
-   * Public so callers that ran `activateFreePlanWithExistingTrx` can
-   * fire the same hooks after their own trx commits, that's what makes
-   * the resulting tenant byte-identical to a self-serve subscriber.
-   */
-  async runFreePlanActivationPostTrx(input: {
+  async recordSignupTrialStarted(subscriptionId: string, tenantId: string): Promise<void> {
+    await this.recordSubscriptionEvent(subscriptionId, tenantId, "TRIAL_STARTED", "API");
+  }
+
+  private async runFreePlanActivationPostTrx(input: {
     subscriptionId: string;
     tenantId: string;
     planName: string;
@@ -1683,7 +1664,71 @@ class SubscriptionBillingService {
    * Get current subscription for tenant.
    */
   async getCurrentSubscription(tenantId: string) {
-    return subscriptionRepository.findCurrentByTenant(tenantId);
+    let subscription = await subscriptionRepository.findCurrentByTenant(tenantId);
+    const now = new Date();
+    if (
+      subscription?.status === "TRIALING" &&
+      subscription.billing_provider_name === "FREE" &&
+      subscription.current_period_end <= now
+    ) {
+      await this.expireSignupTrial(subscription.id, tenantId, now);
+      subscription = await subscriptionRepository.findCurrentByTenant(tenantId);
+    }
+    if (subscription) return subscription;
+
+    const latest = await subscriptionRepository.findLatestByTenant(tenantId);
+    return latest?.status === "EXPIRED" && latest.billing_provider_name === "FREE" ? latest : null;
+  }
+
+  private async ensureSignupTrialEnded(tenantId: string): Promise<void> {
+    const current = await this.getCurrentSubscription(tenantId);
+    if (current?.status === "TRIALING" && current.billing_provider_name === "FREE") {
+      throw new BadRequestError("Choose a plan after your 14-day free trial ends.");
+    }
+  }
+
+  async processExpiredSignupTrials(): Promise<void> {
+    const now = new Date();
+    for (const trial of await subscriptionRepository.findDueSignupTrials(now)) {
+      await this.expireSignupTrial(trial.id, trial.tenant_id, now);
+    }
+  }
+
+  private async expireSignupTrial(subscriptionId: string, tenantId: string, now: Date): Promise<void> {
+    const expired = await db.transaction().execute(async (trx) => {
+      // Paid checkout and free-plan activation take the same lock.
+      await sql`SELECT pg_advisory_xact_lock(hashtext('subscription_billing'), hashtext(${tenantId}))`.execute(trx);
+      const trial = await trx
+        .updateTable("subscriptions")
+        .set({ status: "EXPIRED", updated_at: now })
+        .where("id", "=", subscriptionId)
+        .where("tenant_id", "=", tenantId)
+        .where("status", "=", "TRIALING")
+        .where("billing_provider_name", "=", "FREE")
+        .where("current_period_end", "<=", now)
+        .returning("id")
+        .executeTakeFirst();
+      if (!trial) return false;
+
+      await entitlementsRepository.archiveBySubscription(trial.id, trx);
+      await subscriptionRepository.updateTenantApplicationsBySubscription(trial.id, "CANCELLED", trx);
+
+      await trx
+        .updateTable("tenants")
+        .set({ status: "SUSPENDED", updated_at: now })
+        .where("id", "=", tenantId)
+        .where("status", "=", "ACTIVE")
+        .where(({ not, exists, selectFrom }) => not(exists(
+          selectFrom("subscriptions")
+            .select("id")
+            .where("tenant_id", "=", tenantId)
+            .where("status", "in", ["ACTIVE", "TRIALING", "PAST_DUE"])
+        )))
+        .execute();
+      return true;
+    });
+
+    if (expired) await this.recordSubscriptionEvent(subscriptionId, tenantId, "TRIAL_EXPIRED", "SYSTEM");
   }
 
   /**

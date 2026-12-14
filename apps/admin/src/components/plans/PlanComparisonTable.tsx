@@ -37,6 +37,7 @@ interface PlanComparisonTableProps {
   entitlements: Entitlement[] | undefined;
   onSelectPlan: (planVersionId: string) => void;
   onActivateFreePlan?: (planVersionId: string) => void;
+  planSelectionLocked?: boolean;
   isSubscribing: boolean;
 }
 
@@ -229,6 +230,7 @@ export function PlanComparisonTable({
   entitlements,
   onSelectPlan,
   onActivateFreePlan,
+  planSelectionLocked,
   isSubscribing,
 }: PlanComparisonTableProps) {
   const categories = useMemo(() => buildFeatureMatrix(plans), [plans]);
@@ -297,6 +299,7 @@ export function PlanComparisonTable({
                     )}
                     onSelect={onSelectPlan}
                     onActivateFreePlan={onActivateFreePlan}
+                    planSelectionLocked={planSelectionLocked}
                     isSubscribing={isSubscribing}
                   />
                 </th>

@@ -12,7 +12,7 @@ import {
   formatMoney,
   RenewalPayDialog,
 } from "@/components/renewal/renewal-pay-dialog";
-import type { RenewalStatus } from "@/lib/api/subscriptions";
+import { isSignupTrial, type RenewalStatus } from "@/lib/api/subscriptions";
 import { useCurrentSubscription, useRenewalStatus } from "@/lib/hooks/use-subscriptions";
 
 const ALLOWED_PATHS = ["/dashboard/plans", "/dashboard/payment", "/dashboard/pages"];
@@ -29,6 +29,7 @@ export function SubscriptionStatusOverlay() {
   const { data: subscription, isLoading } = useCurrentSubscription();
   const { data: renewal } = useRenewalStatus();
   const pathname = usePathname();
+  const trialEnded = isSignupTrial(subscription) && subscription.status === "EXPIRED";
 
   if (
     renewal?.state === "LOCKED" &&
@@ -38,7 +39,8 @@ export function SubscriptionStatusOverlay() {
   }
 
   // Don't show overlay on allowed paths (plans, payment)
-  if (ALLOWED_PATHS.some((p) => pathname?.startsWith(p))) return null;
+  const allowedPaths = trialEnded ? RENEWAL_LOCK_ALLOWED_PATHS : ALLOWED_PATHS;
+  if (allowedPaths.some((p) => pathname?.startsWith(p))) return null;
 
   // Don't show while loading or if subscription exists and is active/trialing/past_due
   if (isLoading) return null;
@@ -59,10 +61,12 @@ export function SubscriptionStatusOverlay() {
           <AlertTriangle className="h-7 w-7 text-destructive" />
         </div>
         <h2 className="mb-2 text-xl font-semibold">
-          {subscription === null ? "No Active Subscription" : "Subscription Ended"}
+          {trialEnded ? "Your free trial has ended" : subscription === null ? "No Active Subscription" : "Subscription Ended"}
         </h2>
         <p className="mb-2 text-muted-foreground">
-          {subscription === null
+          {trialEnded
+            ? "Choose a plan to resume managing your school. Paid billing begins after checkout."
+            : subscription === null
             ? "You need an active subscription to access your dashboard. Choose a plan to get started."
             : `Your ${subscription.plan_name_snapshot ?? "subscription"} plan has been cancelled. Reactivate to regain full access to your dashboard.`}
         </p>
@@ -78,7 +82,7 @@ export function SubscriptionStatusOverlay() {
           <Button asChild>
             <Link href="/dashboard/plans">
               <CreditCard className="mr-2 h-4 w-4" />
-              {subscription === null ? "View Plans" : "Reactivate"}
+              {subscription === null || trialEnded ? "View Plans" : "Reactivate"}
             </Link>
           </Button>
         </div>

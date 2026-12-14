@@ -1,5 +1,7 @@
+import type { Transaction } from "kysely";
 import { db } from "../db/connection";
 import { domain_status } from "../db/enums";
+import type { DB } from "../db/types";
 
 // Define proper types for repository use
 interface Tenant {
@@ -121,8 +123,8 @@ class TenantRepository {
   /**
    * Create a new tenant
    */
-  async create(data: TenantInsert): Promise<Tenant> {
-    const result = await db
+  async create(data: TenantInsert, trx?: Transaction<DB>): Promise<Tenant> {
+    const result = await (trx ?? db)
       .insertInto("tenants")
       .values({
         id: data.id,

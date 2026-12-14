@@ -48,6 +48,13 @@ export interface CurrentSubscription {
   updated_at: string;
 }
 
+export function isSignupTrial(
+  subscription: CurrentSubscription | null | undefined,
+): subscription is CurrentSubscription & { billing_provider_name: "FREE"; status: "TRIALING" | "EXPIRED" } {
+  return subscription?.billing_provider_name === "FREE" &&
+    (subscription.status === "TRIALING" || subscription.status === "EXPIRED");
+}
+
 export interface ReactivateBody {
   plan_version_id: string;
   billing_cycle: "MONTHLY" | "YEARLY" | "TWO_YEARLY";

@@ -1,4 +1,5 @@
 import { ulid } from "ulid";
+import { db } from "../db/connection";
 import { storefrontUrlForSlug } from "../utils/tenant-domain.util";
 import { ConflictError } from "../errors/conflict-custom.error";
 import { BadRequestError } from "../errors/bad-request.error";
@@ -7,12 +8,12 @@ import { NotFoundError } from "../errors/not-found.error";
 import tenantRepository from "../repositories/tenant.repository";
 import tenantMembershipRepository from "../repositories/tenant-membership.repository";
 import tenantDomainService from "./tenant-domain.service";
+import subscriptionBillingService from "./billing/subscription-billing.service";
 import {
   CreateOrganizationData,
   CreateOrganizationResponse,
 } from "../types/auth.type";
 import { isReservedSlug } from "../utils/const";
-import logger from "../utils/logger";
 
 class OrganizationService {
   /**
@@ -156,49 +157,42 @@ class OrganizationService {
     // UNIQUE constraint is dropped (docs/migrations/allow-multiple-owned-orgs.sql),
     // so there is no ownership-count limit here.
 
-    // Generate unique slug
+    const trialPlan = await subscriptionBillingService.getSignupTrialPlan();
     const slug = await this.generateUniqueSlug(name);
 
     const now = new Date();
     const tenantId = ulid();
     const membershipId = ulid();
 
-    // Create tenant with user as owner
-    const tenant = await tenantRepository.create({
-      id: tenantId,
-      name: name.trim(),
-      slug,
-      owner_user_id: userId,
-      status: "ACTIVE",
-      updated_at: now,
+    const { tenant, subscriptionId } = await db.transaction().execute(async (trx) => {
+      const tenant = await tenantRepository.create({
+        id: tenantId,
+        name: name.trim(),
+        slug,
+        owner_user_id: userId,
+        status: "ACTIVE",
+        updated_at: now,
+      }, trx);
+      await tenantMembershipRepository.create({
+        id: membershipId,
+        tenant_id: tenantId,
+        user_id: userId,
+        status: "ACTIVE",
+        joined_at: now,
+        created_at: now,
+        updated_at: now,
+      }, trx);
+      await tenantDomainService.registerSubdomain(tenantId, slug, trx);
+      const trial = await subscriptionBillingService.startSignupTrial(tenantId, trialPlan.id, trx);
+      return { tenant, subscriptionId: trial.subscription_id };
     });
-
-    // Create membership linking user to tenant
-    await tenantMembershipRepository.create({
-      id: membershipId,
-      tenant_id: tenantId,
-      user_id: userId,
-      status: "ACTIVE",
-      joined_at: now,
-      created_at: now,
-      updated_at: now,
-    });
-
-    // Register subdomain (DB-only, wildcard DNS handles routing)
-    let subdomainUrl: string | undefined;
-    try {
-      await tenantDomainService.registerSubdomain(tenantId, slug);
-      subdomainUrl = storefrontUrlForSlug(slug);
-    } catch (error) {
-      logger.error("Failed to register subdomain during organization creation:", error);
-      subdomainUrl = storefrontUrlForSlug(slug);
-    }
+    await subscriptionBillingService.recordSignupTrialStarted(subscriptionId, tenantId);
 
     return {
       id: tenant.id,
       name: tenant.name,
       slug: tenant.slug,
-      subdomainUrl,
+      subdomainUrl: storefrontUrlForSlug(slug),
     };
   }
 }

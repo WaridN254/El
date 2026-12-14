@@ -1,4 +1,6 @@
+import type { Transaction } from "kysely";
 import { db } from "../db/connection";
+import type { DB } from "../db/types";
 
 // Define proper types for repository use
 interface TenantStaffMembership {
@@ -67,8 +69,8 @@ class TenantMembershipRepository {
   /**
    * Create a new membership
    */
-  async create(data: TenantStaffMembershipInsert): Promise<TenantStaffMembership> {
-    const result = await db
+  async create(data: TenantStaffMembershipInsert, trx?: Transaction<DB>): Promise<TenantStaffMembership> {
+    const result = await (trx ?? db)
       .insertInto("tenant_staff_memberships")
       .values({
         id: data.id,

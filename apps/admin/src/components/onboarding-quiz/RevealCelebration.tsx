@@ -17,6 +17,7 @@ import {
 interface Props {
   orgName: string;
   subdomainUrl: string;
+  signupTrial?: boolean;
   onOpenDashboard: () => void;
 }
 
@@ -52,6 +53,7 @@ const QUICK_ACTIONS: Array<{
 export function RevealCelebration({
   orgName,
   subdomainUrl,
+  signupTrial,
   onOpenDashboard,
 }: Props) {
   const [copied, setCopied] = useState(false);
@@ -186,6 +188,11 @@ export function RevealCelebration({
         Your homepage, sample course, and brand are all set up. Share the
         link or jump into your dashboard to keep building.
       </p>
+      {signupTrial && (
+        <p className="mt-2 max-w-md text-sm text-muted-foreground">
+          Your 14-day free trial has started. You can choose a plan when it ends.
+        </p>
+      )}
 
       {/* Live URL card with pulsing status dot */}
       <div

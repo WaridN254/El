@@ -451,11 +451,12 @@ function PreviewView({
       <div className='rounded-lg border border-success/30 bg-green-50 p-6 text-center'>
         <CheckCircle2 className='mx-auto mb-2 h-6 w-6 text-success' />
         <p className='text-sm font-medium text-textPrimary'>
-          All {preview.summary.tenants_matched} tenants are already up to date
+          No changes eligible to sync for {preview.summary.tenants_matched} tenants
         </p>
         <p className='mt-1 text-sm text-textSecondary'>
-          Every product in v{preview.source_version.version} is already granted
-          to them. Nothing to do.
+          Sync adds missing features. To increase an existing limit, enable
+          the raise-limits option and run the preview again. For lower limits
+          or removed features, assign the new plan version to the tenant.
         </p>
       </div>
     );

@@ -152,6 +152,26 @@ class SubscriptionRepository {
     return row ? mapToSubscription(row) : null;
   }
 
+  async findLatestByTenant(tenantId: string): Promise<Subscription | null> {
+    const row = await db
+      .selectFrom("subscriptions")
+      .selectAll()
+      .where("tenant_id", "=", tenantId)
+      .orderBy("created_at", "desc")
+      .executeTakeFirst();
+    return row ? mapToSubscription(row) : null;
+  }
+
+  async findDueSignupTrials(now: Date) {
+    return db
+      .selectFrom("subscriptions")
+      .select(["id", "tenant_id"])
+      .where("billing_provider_name", "=", "FREE")
+      .where("status", "=", "TRIALING")
+      .where("current_period_end", "<=", now)
+      .execute();
+  }
+
   async create(
     data: {
       id: string;

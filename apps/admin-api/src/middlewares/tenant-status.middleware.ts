@@ -36,6 +36,14 @@ export async function enforceTenantStatus(req: Request): Promise<void> {
   const tenant = await db
     .selectFrom("tenants")
     .select(["id", "status"])
+    .select(({ exists, selectFrom }) => exists(
+      selectFrom("subscriptions")
+        .select("id")
+        .where("tenant_id", "=", tenantId)
+        .where("billing_provider_name", "=", "FREE")
+        .where("status", "=", "TRIALING")
+        .where("current_period_end", "<=", new Date())
+    ).as("signup_trial_ended"))
     .where("id", "=", tenantId)
     .executeTakeFirst();
 
@@ -43,9 +51,12 @@ export async function enforceTenantStatus(req: Request): Promise<void> {
     throw new ForbiddenError("Tenant not found");
   }
 
-  req.tenantStatus = tenant.status;
+  const status = tenant.status === "ACTIVE" && tenant.signup_trial_ended
+    ? "SUSPENDED"
+    : tenant.status;
+  req.tenantStatus = status;
 
-  if (tenant.status === "ACTIVE") {
+  if (status === "ACTIVE") {
     return;
   }
 
@@ -55,7 +66,7 @@ export async function enforceTenantStatus(req: Request): Promise<void> {
   const isSubscriptionRoute =
     url.includes("/subscriptions") || url.includes("/plans") || url.includes("/payment");
 
-  if (tenant.status === "SUSPENDED") {
+  if (status === "SUSPENDED") {
     // Allow reads and subscription management routes
     if (isRead || isSubscriptionRoute) {
       return;
@@ -65,7 +76,7 @@ export async function enforceTenantStatus(req: Request): Promise<void> {
     );
   }
 
-  if (tenant.status === "CANCELLED") {
+  if (status === "CANCELLED") {
     // Only allow subscription/reactivation routes
     if (isSubscriptionRoute) {
       return;
