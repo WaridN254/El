@@ -1,4 +1,4 @@
-import type { Transaction } from "kysely";
+import type { Selectable, Transaction } from "kysely";
 import { db } from "../db/connection";
 import type { DB } from "../db/types";
 import type { billing_cycle, discount_type } from "../db/enums";
@@ -94,9 +94,7 @@ type PlanPricingKey = Extract<
   `price_${string}` | `discount_${string}` | "pricing_frequency" | "purchase_mode"
 >;
 type PlanPricing = {
-  [Key in PlanPricingKey]: PlanVersionDetail[Key] extends number
-    ? number | string
-    : PlanVersionDetail[Key];
+  [Key in PlanPricingKey]: PlanVersionDetail[Key] | Selectable<DB["plan_versions"]>[Key];
 };
 
 class PlansRepository {
