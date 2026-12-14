@@ -1,7 +1,7 @@
 /**
  * Creates the first operator (SUPERADMIN admin user) on a fresh deployment.
- * Prints a generated password once; the operator signs in to the console with
- * it, changes it, and then creates plans and onboards tenants.
+ * Reads a deployment-provided password from BOOTSTRAP_OPERATOR_PASSWORD, or
+ * prints a generated password once for interactive bootstrapping.
  *
  *   pnpm bootstrap:operator --email ops@example.com [--name "Ops Lead"]
  *
@@ -22,7 +22,7 @@ const arg = (name: string): string | undefined => {
 const SUPERADMIN = "SUPERADMIN";
 
 async function main() {
-  const email = (arg("email") ?? "").trim().toLowerCase();
+  const email = (arg("email") ?? process.env.BOOTSTRAP_OPERATOR_EMAIL ?? "").trim().toLowerCase();
   const name = (arg("name") ?? "Platform Operator").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('usage: bootstrap-operator --email ops@example.com [--name "Ops Lead"]');
@@ -38,7 +38,14 @@ async function main() {
     return;
   }
 
-  const password = crypto.randomBytes(18).toString("base64url");
+  const configuredPassword = process.env.BOOTSTRAP_OPERATOR_PASSWORD;
+  if (
+    configuredPassword !== undefined &&
+    (configuredPassword.length < 16 || Buffer.byteLength(configuredPassword) > 72)
+  ) {
+    throw new Error("BOOTSTRAP_OPERATOR_PASSWORD must be at least 16 characters and at most 72 bytes");
+  }
+  const password = configuredPassword ?? crypto.randomBytes(18).toString("base64url");
   const passwordHash = await bcrypt.hash(password, 12);
   const t = new Date();
 
@@ -86,7 +93,7 @@ async function main() {
   });
 
   console.log(`[bootstrap] SUPERADMIN ${email} created`);
-  console.log(`[bootstrap] one-time password: ${password}`);
+  if (configuredPassword === undefined) console.log(`[bootstrap] one-time password: ${password}`);
   console.log("[bootstrap] sign in to the operator console and change it.");
 }
 

@@ -1,0 +1,253 @@
+# Single-workspace test environment. See docs/guides/render-test.md.
+previews:
+  generation: "off"
+
+services:
+  - type: web
+    runtime: node
+    name: elearn-warid-test-console-api
+    plan: free
+    region: frankfurt
+    buildCommand: bash deploy/render/service.sh build console-api
+    startCommand: bash deploy/render/service.sh start console-api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - fromGroup: elearn-warid-test-api-settings
+      - &db_url
+        key: DATABASE_URL
+        fromDatabase:
+          name: elearn-warid-test-db
+          property: connectionString
+      - &db_host
+        key: PG_DATABASE_HOST
+        fromDatabase:
+          name: elearn-warid-test-db
+          property: host
+      - &db_port
+        key: PG_DATABASE_PORT
+        fromDatabase:
+          name: elearn-warid-test-db
+          property: port
+      - &db_user
+        key: PG_DATABASE_USER
+        fromDatabase:
+          name: elearn-warid-test-db
+          property: user
+      - &db_password
+        key: PG_DATABASE_PASSWORD
+        fromDatabase:
+          name: elearn-warid-test-db
+          property: password
+      - &db_name
+        key: PG_DATABASE
+        fromDatabase:
+          name: elearn-warid-test-db
+          property: database
+      - &redis_url
+        key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: elearn-warid-test-kv
+          property: connectionString
+      - key: CORS_ORIGINS
+        fromService:
+          type: web
+          name: elearn-warid-test-console
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CONSOLE_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-console
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: APP_CONFIG_SALT
+        generateValue: true
+      - key: BOOTSTRAP_OPERATOR_EMAIL
+        sync: false
+      - key: BOOTSTRAP_OPERATOR_PASSWORD
+        generateValue: true
+
+  - type: web
+    runtime: node
+    name: elearn-warid-test-admin-api
+    plan: free
+    region: frankfurt
+    buildCommand: bash deploy/render/service.sh build admin-api
+    startCommand: bash deploy/render/service.sh start admin-api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - fromGroup: elearn-warid-test-api-settings
+      - *db_url
+      - *db_host
+      - *db_port
+      - *db_user
+      - *db_password
+      - *db_name
+      - *redis_url
+      - key: CORS_ORIGINS
+        fromService:
+          type: web
+          name: elearn-warid-test-admin
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ADMIN_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-admin
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PLATFORM_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-admin
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ADMIN_API_PUBLIC_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-admin-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: LEARNER_API_PUBLIC_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-learner-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: LEARNER_API_INTERNAL_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-learner-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CONSOLE_API_INTERNAL_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-console-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PESAPAL_API_BASE
+        value: "https://cybqa.pesapal.com/pesapalv3"
+
+  - type: web
+    runtime: node
+    name: elearn-warid-test-learner-api
+    plan: free
+    region: frankfurt
+    buildCommand: bash deploy/render/service.sh build learner-api
+    startCommand: bash deploy/render/service.sh start learner-api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - fromGroup: elearn-warid-test-api-settings
+      - *db_url
+      - *db_host
+      - *db_port
+      - *db_user
+      - *db_password
+      - *db_name
+      - *redis_url
+      - key: ADMIN_PORTAL_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-admin
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: LEARNER_JWT_SECRET
+        generateValue: true
+
+  - type: web
+    runtime: node
+    name: elearn-warid-test-console
+    plan: free
+    region: frankfurt
+    buildCommand: bash deploy/render/service.sh build console
+    startCommand: bash deploy/render/service.sh start console
+    envVars:
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_ROOT_DOMAIN
+        value: "onrender.com"
+      - key: ELEARN_API_ORIGIN
+        fromService:
+          type: web
+          name: elearn-warid-test-console-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NEXT_PUBLIC_APP_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-console
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    runtime: node
+    name: elearn-warid-test-admin
+    plan: free
+    region: frankfurt
+    buildCommand: bash deploy/render/service.sh build admin
+    startCommand: bash deploy/render/service.sh start admin
+    envVars:
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_ROOT_DOMAIN
+        value: "onrender.com"
+      - key: ELEARN_API_ORIGIN
+        fromService:
+          type: web
+          name: elearn-warid-test-admin-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ELEARN_LEARNER_API_ORIGIN
+        fromService:
+          type: web
+          name: elearn-warid-test-learner-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NEXT_PUBLIC_WEB_BASE_URL
+        value: "https://onrender.com"
+      - key: NEXT_PUBLIC_NODE_ENV
+        value: "production"
+
+  - type: web
+    runtime: node
+    name: elearn-warid-test-storefront
+    plan: free
+    region: frankfurt
+    buildCommand: bash deploy/render/service.sh build web
+    startCommand: bash deploy/render/service.sh start web
+    envVars:
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_ROOT_DOMAIN
+        value: "onrender.com"
+      - key: ELEARN_API_ORIGIN
+        fromService:
+          type: web
+          name: elearn-warid-test-learner-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NEXT_PUBLIC_PLATFORM_URL
+        fromService:
+          type: web
+          name: elearn-warid-test-admin
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: keyvalue
+    name: elearn-warid-test-kv
+    plan: free
+    region: frankfurt
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: "off"
+
+databases:
+  - name: elearn-warid-test-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []
+
+envVarGroups:
+  - name: elearn-warid-test-api-settings
+    envVars:
+      - key: ROOT_DOMAIN
+        value: "onrender.com"
+      - key: PG_POOL_MAX
+        value: "5"
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INTERNAL_API_KEY
+        generateValue: true
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        generateValue: true

@@ -162,7 +162,12 @@ const startWorker = async () => {
 const startMaster = () => {
   logger.info(`Master ${process.pid} is running`);
 
-  const numCPUs = process.env.NODE_ENV === "production" ? os.cpus().length : 1;
+  const configuredWorkers = Number(process.env.WEB_CONCURRENCY);
+  const defaultWorkers = process.env.NODE_ENV === "production" ? os.cpus().length : 1;
+  const numCPUs =
+    Number.isSafeInteger(configuredWorkers) && configuredWorkers > 0
+      ? configuredWorkers
+      : defaultWorkers;
   logger.info(`Forking ${numCPUs} worker(s)...`);
 
   // Fork workers
