@@ -1,6 +1,6 @@
 # Security architecture
 
-The controls Euron Open Multi-Tenant LMS relies on, where each lives in the code, and what
+The controls Elearn relies on, where each lives in the code, and what
 it does not cover yet. The STRIDE analysis is [threat-model.md](threat-model.md). Paths are
 relative to the repository root.
 

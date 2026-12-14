@@ -7,7 +7,7 @@
  */
 
 /** Product name shown when no tenant is resolved. */
-export const BRAND_NAME = process.env.NEXT_PUBLIC_PLATFORM_NAME || "Open LMS Cloud";
+export const BRAND_NAME = process.env.NEXT_PUBLIC_PLATFORM_NAME || "Elearn";
 
 /** Marketing / sign-up URL of the platform operator. */
 export const BRAND_URL = process.env.NEXT_PUBLIC_PLATFORM_URL || "https://example.com";

@@ -1,6 +1,6 @@
 # High-level design (HLD)
 
-Euron Open Multi-Tenant LMS (in-app brand: Open LMS Cloud) is a self-hosted, three-tier,
+Elearn is a self-hosted, three-tier,
 multi-tenant learning platform. An operator runs one deployment and sells plans to tenants
 (academies, training companies, creators). Each tenant builds courses, books, bundles,
 batches, test series, quizzes, assignments and certificates, designs a storefront from JSON

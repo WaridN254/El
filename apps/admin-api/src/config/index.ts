@@ -71,7 +71,7 @@ const config = {
   LOG_FILE: process.env.LOG_FILE || "",
 
   // Platform identity
-  PLATFORM_NAME: env("BRAND_NAME", "PLATFORM_NAME") ?? "Open LMS Cloud",
+  PLATFORM_NAME: env("BRAND_NAME", "PLATFORM_NAME") ?? "Elearn",
   PLATFORM_URL: env("PLATFORM_URL", "WEB_URL") ?? "https://example.com",
   PLATFORM_LOGO_URL: process.env.PLATFORM_LOGO_URL || "",
   CONTACT_EMAIL: process.env.CONTACT_EMAIL || "support@example.com",
@@ -176,7 +176,7 @@ const config = {
   AWS_SES_ACCESS_KEY: process.env.AWS_SES_ACCESS_KEY || process.env.AWS_S3_ACCESS_KEY || "",
   AWS_SES_SECRET_KEY: process.env.AWS_SES_SECRET_KEY || process.env.AWS_S3_SECRET_KEY || "",
   SES_FROM_EMAIL: env("AWS_SES_FROM_EMAIL", "SES_FROM_EMAIL") ?? "noreply@example.com",
-  SES_FROM_NAME: env("AWS_SES_FROM_NAME", "SES_FROM_NAME", "BRAND_NAME") ?? "Open LMS Cloud",
+  SES_FROM_NAME: env("AWS_SES_FROM_NAME", "SES_FROM_NAME", "BRAND_NAME") ?? "Elearn",
 
   // ==========================================================================
   // Email Engine (per-tenant BYO sending domain)
@@ -184,7 +184,7 @@ const config = {
   // Platform fallback sender, used whenever a tenant has not opted into a
   // custom sending domain or their domain is degraded.
   legacyFromEmail: env("AWS_SES_FROM_EMAIL", "SES_FROM_EMAIL") ?? "noreply@example.com",
-  legacyFromName: env("AWS_SES_FROM_NAME", "SES_FROM_NAME", "BRAND_NAME") ?? "Open LMS Cloud",
+  legacyFromName: env("AWS_SES_FROM_NAME", "SES_FROM_NAME", "BRAND_NAME") ?? "Elearn",
 
   // SES event pipeline (SNS topic -> SQS main + DLQ). Created by
   // scripts/email-engine-bootstrap.ts; the SES events consumer no-ops when unset.

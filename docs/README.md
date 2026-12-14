@@ -1,6 +1,6 @@
 # Documentation
 
-Euron Open Multi-Tenant LMS is a self-hosted, three-tier, multi-tenant learning platform: an
+Elearn is a self-hosted, three-tier, multi-tenant learning platform: an
 operator console that sells plans and entitlements, a tenant admin for building courses,
 books, bundles, batches, test series and storefronts, and a themed learner storefront with
 checkout. These pages describe the system as it is in this repository; every path, endpoint

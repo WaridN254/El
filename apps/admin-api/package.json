@@ -1,7 +1,7 @@
 {
   "name": "@open-mtlms/admin-api",
   "version": "1.0.0",
-  "description": "Tenant admin API (tier 2) for Open LMS Cloud",
+  "description": "Tenant admin API (tier 2) for Elearn",
   "main": "index.js",
   "scripts": {
     "start": "node dist/index.js",

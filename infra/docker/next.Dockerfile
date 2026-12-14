@@ -38,7 +38,7 @@ ARG NEXT_PUBLIC_ADMIN_URL=""
 ARG NEXT_PUBLIC_WEB_BASE_URL=""
 ARG NEXT_PUBLIC_LEARNER_API_BASE_URL=""
 ARG NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL=""
-ARG NEXT_PUBLIC_BRAND_NAME="Open LMS Cloud"
+ARG NEXT_PUBLIC_BRAND_NAME="Elearn"
 # Where the admin app's /api/proxy rewrite sends requests. Rewrites are fixed at
 # build time, and inside a container "localhost" is the container itself.
 ARG API_PROXY_TARGET=""

@@ -140,7 +140,7 @@ fi
 # House rule: the brand name appears only as part of the repository and organisation
 # names (euron-open-multi-tenant-lms, the euron-sde-team GitHub organisation), except
 # in the README (title and family block), LICENSE, package.json (description) and the
-# brand assets. Product strings say "Open LMS Cloud".
+# brand assets. Product strings say "Elearn".
 brand_hits() {
   local raw
   if ((${#FILES[@]})); then

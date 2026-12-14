@@ -5,7 +5,7 @@ const test = require("node:test");
 const nodemailer = require("nodemailer");
 const { SESv2Client } = require("@aws-sdk/client-sesv2");
 
-const sender = { fromEmail: "sender@example.com", fromName: "Open LMS Cloud" };
+const sender = { fromEmail: "sender@example.com", fromName: "Elearn" };
 const resend = { ...sender, provider: "resend", apiKey: "test-resend" };
 const brevo = { ...sender, provider: "brevo", apiKey: "test-brevo" };
 const message = {
@@ -43,7 +43,7 @@ test("platform email provider routing and transport contracts", async (t) => {
         createHash("sha256").update(message.idempotencyKey).digest("hex")
       );
       const body = JSON.parse(request.body);
-      assert.equal(body.from, '"Open LMS Cloud" <sender@example.com>');
+      assert.equal(body.from, '"Elearn" <sender@example.com>');
       assert.equal(body.html, message.html);
       assert.equal(body.text, message.text);
       assert.equal(body.reply_to, message.replyTo);

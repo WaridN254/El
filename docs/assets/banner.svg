@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="t d">
-  <title id="t">Euron Open Multi-Tenant LMS</title>
-  <desc id="d">Euron Open Multi-Tenant LMS: a self-hosted, three-tier learning platform. An operator console that sells plans and entitlements, a tenant admin for courses, books, bundles, batches, test series and page templates, and a themed storefront for every tenant.</desc>
+  <title id="t">Elearn</title>
+  <desc id="d">Elearn: a self-hosted, three-tier learning platform. An operator console that sells plans and entitlements, a tenant admin for courses, books, bundles, batches, test series and page templates, and a themed storefront for every tenant.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B1220"/>
@@ -22,7 +22,7 @@
       <rect x="15" y="24" width="26" height="7" rx="3.5" fill="#0B1220"/>
       <rect x="18" y="14" width="20" height="7" rx="3.5" fill="#10B981"/>
     </g>
-    <text x="144" y="110" font-family="Bricolage Grotesque, Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#F5F7FA">Euron Open Multi-Tenant LMS</text>
+    <text x="144" y="110" font-family="Bricolage Grotesque, Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#F5F7FA">Elearn</text>
 
     <text x="72" y="190" font-family="Bricolage Grotesque, Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF" letter-spacing="-1">One platform, every academy.</text>
     <text x="72" y="232" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="19" fill="#C7CDD8">Sell plans to academies, let each one build courses, books and tests,</text>

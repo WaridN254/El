@@ -2,7 +2,7 @@
  * Single source for product branding and platform identifiers in the
  * operator console. Override with NEXT_PUBLIC_* env vars at build time.
  */
-export const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Open LMS Cloud';
+export const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Elearn';
 
 export const CONSOLE_TITLE = `${BRAND_NAME} Console`;
 

@@ -55,7 +55,7 @@ x-api-env: &api-env
   NODE_ENV: development
   TZ: UTC
   LOG_LEVEL: ${LOG_LEVEL:-info}
-  BRAND_NAME: ${MTLMS_BRAND_NAME:-Open LMS Cloud}
+  BRAND_NAME: ${MTLMS_BRAND_NAME:-Elearn}
   ROOT_DOMAIN: ${MTLMS_ROOT_DOMAIN:-lvh.me}
   # Where browsers land (links in emails, checkout returns, invites).
   CONSOLE_URL: http://localhost:${MTLMS_CONSOLE_PORT:-3600}

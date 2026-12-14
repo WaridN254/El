@@ -57,7 +57,7 @@ const config = {
   AWS_SES_ACCESS_KEY: process.env.AWS_SES_ACCESS_KEY || "",
   AWS_SES_SECRET_KEY: process.env.AWS_SES_SECRET_KEY || "",
   SES_FROM_EMAIL: process.env.AWS_SES_FROM_EMAIL || process.env.SES_FROM_EMAIL || "noreply@example.com",
-  SES_FROM_NAME: process.env.AWS_SES_FROM_NAME || process.env.SES_FROM_NAME || "Open LMS Cloud",
+  SES_FROM_NAME: process.env.AWS_SES_FROM_NAME || process.env.SES_FROM_NAME || "Elearn",
 
   // Brute-force limits on operator login (per window).
   AUTH_RATE_LIMIT_WINDOW_MS: Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
@@ -65,7 +65,7 @@ const config = {
   AUTH_RATE_LIMIT_PER_EMAIL: Number(process.env.AUTH_RATE_LIMIT_PER_EMAIL || 10),
 
   // Platform identity
-  PLATFORM_NAME: process.env.PLATFORM_NAME || "Open LMS Cloud",
+  PLATFORM_NAME: process.env.PLATFORM_NAME || "Elearn",
   /** Root domain tenant subdomains live under (northwind.lvh.me locally). */
   ROOT_DOMAIN: process.env.ROOT_DOMAIN || "lvh.me",
   DEFAULT_SUPPORT_EMAIL:

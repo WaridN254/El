@@ -33,7 +33,7 @@ x-floci-env: &floci-env
   AWS_SES_ACCESS_KEY: test
   AWS_SES_SECRET_KEY: test
   AWS_SES_FROM_EMAIL: no-reply@lms.example.test
-  AWS_SES_FROM_NAME: ${MTLMS_BRAND_NAME:-Open LMS Cloud}
+  AWS_SES_FROM_NAME: ${MTLMS_BRAND_NAME:-Elearn}
   SES_EVENTS_SNS_TOPIC_ARN: arn:aws:sns:us-east-1:000000000000:open-mtlms-local-ses-events
   SES_EVENTS_QUEUE_URL: http://floci:4566/000000000000/open-mtlms-local-ses-events
 

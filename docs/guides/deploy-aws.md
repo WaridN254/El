@@ -1,6 +1,6 @@
 # Deploy to AWS
 
-Run Euron Open Multi-Tenant LMS on your own AWS account with the Terraform in
+Run Elearn on your own AWS account with the Terraform in
 [`infra/terraform`](../../infra/terraform) and one script,
 [`scripts/aws-deploy.sh`](../../scripts/aws-deploy.sh). Paths are relative to the
 repository root.
@@ -132,7 +132,7 @@ Edit `terraform.tfvars`:
 | `route53_zone_id` | Hosted zone for automatic certificates and DNS. Without it set `certificate_arn` and `cdn_certificate_arn`, then publish the records from the outputs |
 | `custom_domain_certificate_arns` | One regional ACM certificate per tenant custom domain |
 | `mail_domain` | SES sending domain (defaults to `domain`) |
-| `product_name` | `BRAND_NAME` and the mail sender name (default `Open LMS Cloud`) |
+| `product_name` | `BRAND_NAME` and the mail sender name (default `Elearn`) |
 | `alarm_email` | Address subscribed to the alarm topic |
 | `cpu_architecture` | `X86_64` (default) or `ARM64` (Graviton) |
 | `db_instance_class`, `cache_node_type` | Defaults `db.t4g.small`, `cache.t4g.small` |

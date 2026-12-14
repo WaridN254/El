@@ -1,6 +1,6 @@
 # Quickstart: run the LMS locally
 
-Start all three tiers of Euron Open Multi-Tenant LMS on your machine, seed an operator and
+Start all three tiers of Elearn on your machine, seed an operator and
 two demo tenants, and sign in to each tier. No cloud account, no payment account and no AI
 key are needed. Paths are relative to the repository root.
 

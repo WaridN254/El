@@ -59,7 +59,7 @@ variable "dmarc_policy" {
 variable "product_name" {
   description = "BRAND_NAME: the product name in emails, and the sender name (AWS_SES_FROM_NAME)."
   type        = string
-  default     = "Open LMS Cloud"
+  default     = "Elearn"
 }
 
 variable "image_tag" {

@@ -1,7 +1,7 @@
 {
   "name": "@open-mtlms/learner-api",
   "version": "1.0.0",
-  "description": "Learner API (tier 3) for Open LMS Cloud",
+  "description": "Learner API (tier 3) for Elearn",
   "main": "index.js",
   "scripts": {
     "start": "node dist/index.js",

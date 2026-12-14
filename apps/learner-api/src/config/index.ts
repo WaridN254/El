@@ -66,7 +66,7 @@ const config = {
   PG_IDLE_TIMEOUT: process.env.PG_IDLE_TIMEOUT, // Idle connection timeout in ms (default: 30000)
 
   // Platform identity
-  PLATFORM_NAME: process.env.PLATFORM_NAME ?? "Open LMS Cloud",
+  PLATFORM_NAME: process.env.PLATFORM_NAME ?? "Elearn",
   /** Root domain tenant subdomains live under (northwind.lvh.me locally). */
   MAIN_DOMAIN: process.env.ROOT_DOMAIN ?? "lvh.me",
   /** Subdomains of MAIN_DOMAIN that never resolve to a tenant. */

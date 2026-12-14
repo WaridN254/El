@@ -4,7 +4,7 @@
  */
 
 /** Product name shown in titles, auth screens and exports. */
-export const PLATFORM_NAME = process.env.NEXT_PUBLIC_PLATFORM_NAME || "Open LMS Cloud";
+export const PLATFORM_NAME = process.env.NEXT_PUBLIC_PLATFORM_NAME || "Elearn";
 
 /** Name of the tenant admin dashboard. */
 export const ADMIN_APP_NAME = `${PLATFORM_NAME} Admin`;

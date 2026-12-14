@@ -1,5 +1,5 @@
 {
-  "name": "euron-open-multi-tenant-lms",
+  "name": "elearn",
   "version": "0.1.0",
   "private": true,
   "description": "Self-hosted, three-tier multi-tenant LMS: an operator console that sells plans and entitlements, a tenant admin for courses, books, bundles, batches, test series, quizzes, assignments, certificates and JSON page templates, and a themed learner storefront with checkout. Express + Kysely + Postgres, Next.js, Terraform for AWS.",

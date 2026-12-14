@@ -25,7 +25,7 @@ APIs refuse to start with the development secrets
 | `MTLMS_CREDENTIALS_ENCRYPTION_KEY` | generated | `CREDENTIALS_ENCRYPTION_KEY` of all three APIs |
 | `MTLMS_INTERNAL_API_KEY` | generated | `INTERNAL_API_KEY` of all three APIs |
 | `MTLMS_DEMO_PASSWORD` | generated (`Demo-...`) | `DEMO_PASSWORD` for `make demo` |
-| `MTLMS_BRAND_NAME` | `Open LMS Cloud` | `BRAND_NAME`, sender name |
+| `MTLMS_BRAND_NAME` | `Elearn` | `BRAND_NAME`, sender name |
 | `MTLMS_ROOT_DOMAIN` | `lvh.me` | `ROOT_DOMAIN` and `NEXT_PUBLIC_ROOT_DOMAIN` |
 | `MTLMS_*_PORT` | see [quickstart-local.md](quickstart-local.md#ports) | Host ports |
 | `LOG_LEVEL`, `PG_POOL_MAX` | `info`, `10` | Passed to the APIs |
@@ -71,8 +71,8 @@ test run its own keys.
 | `APP_CONFIG_SALT` | `open-lms-application-config-salt` | Salt for sealing application config; refused in production when left at the default |
 | `AUTH_RATE_LIMIT_PER_IP`, `AUTH_RATE_LIMIT_PER_EMAIL`, `AUTH_RATE_LIMIT_WINDOW_MS` | `30`, `10`, `900000` (15 minutes) | Operator sign-in limits, counted in process memory |
 | `AWS_SES_REGION`, `AWS_SES_ACCESS_KEY`, `AWS_SES_SECRET_KEY` | `us-east-1`, empty, empty | SES; no mail is sent while the keys are empty |
-| `AWS_SES_FROM_EMAIL` or `SES_FROM_EMAIL`, `AWS_SES_FROM_NAME` or `SES_FROM_NAME` | `noreply@example.com`, `Open LMS Cloud` | Sender |
-| `PLATFORM_NAME` | `Open LMS Cloud` | Name in operator emails |
+| `AWS_SES_FROM_EMAIL` or `SES_FROM_EMAIL`, `AWS_SES_FROM_NAME` or `SES_FROM_NAME` | `noreply@example.com`, `Elearn` | Sender |
+| `PLATFORM_NAME` | `Elearn` | Name in operator emails |
 | `DEFAULT_SUPPORT_EMAIL` | `support@example.com` | Support address on new tenants |
 | `CONSOLE_URL` | `http://localhost:3600` | Console address |
 
@@ -87,7 +87,7 @@ the `STUB_*` credentials (demo seed).
 | --- | --- |
 | Web | `CORS_ORIGINS` (empty: any origin; required in production) |
 | Sign-in limits | `AUTH_RATE_LIMIT_PER_IP` (`30`), `AUTH_RATE_LIMIT_PER_EMAIL` (`10`), `AUTH_RATE_LIMIT_WINDOW_MS` (`900000`), per route, in process memory |
-| Identity | `BRAND_NAME` or `PLATFORM_NAME` (`Open LMS Cloud`), `PLATFORM_URL` or `WEB_URL` (`https://example.com`), `PLATFORM_LOGO_URL`, `CONTACT_EMAIL` (`support@example.com`); invoice details `PLATFORM_LEGAL_NAME`, `BILLING_EMAIL`, `PLATFORM_CIN`, `PLATFORM_GSTIN`, `PLATFORM_PAN`, `PLATFORM_HSN_SAC`, `PLATFORM_ADDRESS_LINE1`, `PLATFORM_ADDRESS_CITY`, `PLATFORM_ADDRESS_STATE`, `PLATFORM_ADDRESS_COUNTRY`, `PLATFORM_ADDRESS_POSTAL_CODE` |
+| Identity | `BRAND_NAME` or `PLATFORM_NAME` (`Elearn`), `PLATFORM_URL` or `WEB_URL` (`https://example.com`), `PLATFORM_LOGO_URL`, `CONTACT_EMAIL` (`support@example.com`); invoice details `PLATFORM_LEGAL_NAME`, `BILLING_EMAIL`, `PLATFORM_CIN`, `PLATFORM_GSTIN`, `PLATFORM_PAN`, `PLATFORM_HSN_SAC`, `PLATFORM_ADDRESS_LINE1`, `PLATFORM_ADDRESS_CITY`, `PLATFORM_ADDRESS_STATE`, `PLATFORM_ADDRESS_COUNTRY`, `PLATFORM_ADDRESS_POSTAL_CODE` |
 | URLs | `ADMIN_URL` or `ADMIN_PORTAL_URL` (`http://localhost:3610`), `CONSOLE_URL` (`http://localhost:3600`), `STOREFRONT_SCHEME` (`https` in production, else `http`), `STOREFRONT_PORT` or `WEB_PORT` (`3620` outside production), `ADMIN_API_PUBLIC_URL` or `PUBLIC_API_BASE_URL` (`http://localhost:5086/api/v1`), `LEARNER_API_PUBLIC_URL` or `LEARNER_PUBLIC_API_BASE_URL` (`http://localhost:5096/api/v1`; shown to tenants as their webhook base), `LEARNER_API_INTERNAL_URL` (`http://localhost:5096`), `CONSOLE_API_INTERNAL_URL` (`http://localhost:5076/api/v1`), `CORE_ADMIN_INTERNAL_SECRET` |
 | Redis and jobs | `REDIS_URL` (wins over the rest; `rediss://` means TLS), `REDIS_HOST` (`localhost`), `REDIS_PORT` (`6379`), `REDIS_PASSWORD`, `REDIS_DB` (`0`), `REDIS_TLS`, `BULLMQ_PREFIX` (`bull`), `CACHE_BUS_PREFIX` (`lms:`, must match learner-api), `RUN_JOB_WORKERS` (anything but `false` starts the workers) |
 | S3 | `AWS_REGION` (`us-east-1`), `AWS_ENDPOINT_URL` (an emulator; also turns on path-style), `AWS_S3_FORCE_PATH_STYLE`, `AWS_S3_BUCKET` (`open-mtlms-local-assets`), `AWS_S3_PUBLIC_ENDPOINT` (host browsers use for presigned URLs), `AWS_S3_PUBLIC_BASE_URL` (public media base), `AWS_S3_ACCESS_KEY` or `AWS_ACCESS_KEY`, `AWS_S3_SECRET_KEY` or `AWS_SECRET_KEY`, `THUMBNAILS_S3_BUCKET`, `S3_LECTURE_RESOURCES_BUCKET`, `TESTIMONIALS_S3_BUCKET`, `TENANT_DETAILS_S3_BUCKET` (all default to the assets bucket) |
@@ -124,7 +124,7 @@ the `STUB_*` credentials (demo seed).
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:5076/api/v1` | console-api |
 | `NEXT_PUBLIC_APP_URL` | `http://localhost:3600` | Own URL |
-| `NEXT_PUBLIC_BRAND_NAME` | `Open LMS Cloud` | Brand |
+| `NEXT_PUBLIC_BRAND_NAME` | `Elearn` | Brand |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | `lvh.me` | Builds storefront links |
 | `NEXT_PUBLIC_ADMIN_URL`, `NEXT_PUBLIC_WEB_BASE_URL` | build args | Links to the other tiers |
 | `NEXT_PUBLIC_ASSET_HOSTS` | empty | Image hosts for `next/image` |
@@ -141,7 +141,7 @@ the `STUB_*` credentials (demo seed).
 | `NEXT_PUBLIC_WEB_APP_URL` or `NEXT_PUBLIC_WEB_BASE_URL` | `http://<ROOT_DOMAIN>:3620` in development | Storefront links |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | `lvh.me` | Tenant subdomains |
 | `NEXT_PUBLIC_THUMBNAILS_BASE_URL`, `NEXT_PUBLIC_API_URL` | empty | Media and upload bases |
-| `NEXT_PUBLIC_PLATFORM_NAME`, `NEXT_PUBLIC_PLATFORM_SENDER_EMAIL`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_PLATFORM_LOGO_URL` | `Open LMS Cloud`, `noreply@example.com`, `support@example.com`, `/brand-logo.svg` | Brand |
+| `NEXT_PUBLIC_PLATFORM_NAME`, `NEXT_PUBLIC_PLATFORM_SENDER_EMAIL`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_PLATFORM_LOGO_URL` | `Elearn`, `noreply@example.com`, `support@example.com`, `/brand-logo.svg` | Brand |
 | `NEXT_PUBLIC_AI_AUTO_IMAGES_ENABLED` | `false` | Generate images automatically during AI authoring |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `NEXT_PUBLIC_POSTHOG_PROJECT_ID`, `NEXT_PUBLIC_POSTHOG_APP_URL` | off | Analytics |
 | `NEXT_PUBLIC_NODE_ENV` | unset | `production` switches storefront links to production form |
@@ -155,7 +155,7 @@ the `STUB_*` credentials (demo seed).
 | `USER_SERVER_URL`, `NEXT_PUBLIC_USER_SERVER_PORT` | unset, `5096` | Older fallbacks some helpers still read |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | `lvh.me` | Host classification in `middleware.ts` |
 | `NEXT_PUBLIC_RESERVED_SUBDOMAINS` | `www,admin,api,console` | Hosts that are not tenants |
-| `NEXT_PUBLIC_PLATFORM_NAME`, `NEXT_PUBLIC_PLATFORM_URL` | `Open LMS Cloud`, `https://example.com` | Brand |
+| `NEXT_PUBLIC_PLATFORM_NAME`, `NEXT_PUBLIC_PLATFORM_URL` | `Elearn`, `https://example.com` | Brand |
 | `NEXT_PUBLIC_ASSET_BASE_URL`, `NEXT_PUBLIC_TENANT_ASSETS_BASE_URL`, `NEXT_PUBLIC_THUMBNAILS_BASE_URL`, `NEXT_PUBLIC_PROFILE_BASE_URL` | empty | Media bases |
 | `NEXT_PUBLIC_IMAGE_HOSTS` | empty (any `https` host) | `next/image` hosts |
 | `NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL` | `https://checkout.razorpay.com/v1/checkout.js` | Razorpay Checkout script (the stub's locally) |

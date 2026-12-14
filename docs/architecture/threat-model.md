@@ -1,6 +1,6 @@
 # Threat model
 
-A STRIDE pass over Euron Open Multi-Tenant LMS: what is worth stealing or abusing, where trust
+A STRIDE pass over Elearn: what is worth stealing or abusing, where trust
 changes, what stops each threat, and what is left. The controls themselves are in
 [security.md](security.md).
 
