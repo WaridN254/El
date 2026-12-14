@@ -9,8 +9,8 @@ The test database starts fresh. Enter any required provider credentials through 
 ## Test a school from the landing page
 
 1. Open the assigned URL for **elearn-warid-test-admin**. The Elearn landing page and school owner signup are on this service.
-2. Open the Render details for **elearn-warid-test-storefront** and copy the label before `.onrender.com` from its assigned hostname. Render can append a suffix. When onboarding the school, enter that label as its school name so the generated school slug matches the storefront hostname.
-3. Finish onboarding and publish the school homepage in Academy Admin. Visit the assigned storefront URL and test learner signup and course access there.
+2. Use the school selected by `STOREFRONT_ALIAS_TENANT` in the Blueprint. The test deployment selects `lolox` and routes its storefront through **elearn-warid-test-storefront**.
+3. Finish onboarding and publish the school homepage in Academy Admin. Use **Visit Site** to open the assigned Render address and test learner signup and course access there.
 
 The Blueprint provisions one Render storefront address for this test. To give each school its own public address, connect a domain you control with wildcard DNS and TLS, then update the tenant root domain and rebuild the frontends.
 

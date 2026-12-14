@@ -1,37 +1,43 @@
-// Mirror of packages/shared/src/creator-intent/derive-price.ts.
-import type { QuizAnswers } from "./types";
+import { USD_REVENUE_TARGETS, type QuizAnswers, type UsdRevenueTarget } from "./types";
 
-export function derivePriceINR(
+const [starter, growing, established, scaling] = USD_REVENUE_TARGETS;
+const revenueTargets = new Map<string, UsdRevenueTarget>([
+  ...USD_REVENUE_TARGETS.map((target) => [target, target] as const),
+  ["Below ₹50k", starter],
+  ["₹50k–₹2L", growing],
+  ["₹2L–₹10L", established],
+  ["₹10L+", scaling],
+]);
+
+export function normalizeRevenueTarget(value: string): UsdRevenueTarget | undefined {
+  return revenueTargets.get(value);
+}
+
+const pricesUSD = {
+  [starter]: { live: 19, testSeries: 4, community: 3, recorded: 6 },
+  [growing]: { live: 59, testSeries: 6, community: 6, recorded: 12 },
+  [established]: { live: 179, testSeries: 12, community: 12, recorded: 35 },
+  [scaling]: { live: 349, testSeries: 19, community: 19, recorded: 59 },
+};
+
+export function derivePriceUSD(
   revenueIntent: QuizAnswers["revenue_intent"],
   courseType: QuizAnswers["course_type"],
 ): number {
-  const isLive =
-    courseType === "Live classes" ||
-    courseType === "Cohort programs" ||
-    courseType === "Mentorship";
-  const isTestSeries = courseType === "Test series";
-  const isCommunity = courseType === "Community";
+  const target = normalizeRevenueTarget(revenueIntent);
+  if (!target) throw new Error("Invalid onboarding income target");
 
-  switch (revenueIntent) {
-    case "Below ₹50k":
-      if (isLive) return 1499;
-      if (isTestSeries) return 299;
-      if (isCommunity) return 199;
-      return 499;
-    case "₹50k–₹2L":
-      if (isLive) return 4999;
-      if (isTestSeries) return 499;
-      if (isCommunity) return 499;
-      return 999;
-    case "₹2L–₹10L":
-      if (isLive) return 14999;
-      if (isTestSeries) return 999;
-      if (isCommunity) return 999;
-      return 2999;
-    case "₹10L+":
-      if (isLive) return 29999;
-      if (isTestSeries) return 1499;
-      if (isCommunity) return 1499;
-      return 4999;
+  const price = pricesUSD[target];
+  switch (courseType) {
+    case "Live classes":
+    case "Cohort programs":
+    case "Mentorship":
+      return price.live;
+    case "Test series":
+      return price.testSeries;
+    case "Community":
+      return price.community;
+    case "Recorded courses":
+      return price.recorded;
   }
 }

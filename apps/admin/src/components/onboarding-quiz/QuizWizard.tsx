@@ -14,7 +14,7 @@ import {
   useOnboardingQuizStore,
 } from "@/stores/onboarding-quiz-store";
 
-import type { QuizAnswers } from "@open-mtlms/shared";
+import { normalizeRevenueTarget, type QuizAnswers } from "@open-mtlms/shared";
 
 import { BuildSequence } from "./BuildSequence";
 import { OrgNameStep } from "./OrgNameStep";
@@ -25,6 +25,7 @@ import { WizardLayout } from "./WizardLayout";
 import { buildBusinessInfoFromQuiz } from "./build-business-info";
 import { useAutoProvisionAcademy } from "./use-auto-provision-academy";
 import { ROOT_DOMAIN } from "@/lib/brand";
+import { getTenantWebUrl } from "@/lib/constants";
 
 type Phase = "wizard" | "building" | "revealed";
 
@@ -251,7 +252,8 @@ export function QuizWizard() {
 
   if (phase === "revealed" && result) {
     const subdomainUrl =
-      result.subdomainUrl ?? `https://${result.slug}.${ROOT_HOST}`;
+      result.subdomainUrl ??
+      (getTenantWebUrl(result.slug) || `https://${result.slug}.${ROOT_HOST}`);
     return (
       <WizardLayout stage="live">
         <RevealCelebration
@@ -301,9 +303,10 @@ export function QuizWizard() {
   if (step >= FIRST_QUIZ_STEP && step <= LAST_QUIZ_STEP) {
     const questionIndex = step - FIRST_QUIZ_STEP;
     const q = QUIZ_QUESTIONS[questionIndex];
-    const selectedSingle = (answers as Record<string, string | undefined>)[
-      q.id
-    ];
+    const answer = (answers as Record<string, string | undefined>)[q.id];
+    const selectedSingle = q.id === "revenue_intent" && answer
+      ? normalizeRevenueTarget(answer)
+      : answer;
     const selectedMulti = answers.current_tools ?? [];
     const isLastQuestion = step === LAST_QUIZ_STEP;
 

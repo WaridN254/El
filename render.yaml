@@ -113,6 +113,13 @@ services:
           type: web
           name: elearn-warid-test-learner-api
           envVarKey: RENDER_EXTERNAL_URL
+      - key: STOREFRONT_ALIAS_TENANT
+        value: &storefront_alias_tenant "lolox"
+      - key: STOREFRONT_ALIAS_URL
+        fromService: &storefront_origin
+          type: web
+          name: elearn-warid-test-storefront
+          envVarKey: RENDER_EXTERNAL_URL
       - key: CONSOLE_API_INTERNAL_URL
         fromService:
           type: web
@@ -193,6 +200,10 @@ services:
           envVarKey: RENDER_EXTERNAL_URL
       - key: NEXT_PUBLIC_WEB_BASE_URL
         value: "https://onrender.com"
+      - key: NEXT_PUBLIC_STOREFRONT_ALIAS_TENANT
+        value: *storefront_alias_tenant
+      - key: NEXT_PUBLIC_STOREFRONT_ALIAS_URL
+        fromService: *storefront_origin
       - key: NEXT_PUBLIC_NODE_ENV
         value: "production"
 

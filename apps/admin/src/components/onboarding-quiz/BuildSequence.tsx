@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
 
 import { cn } from "@open-mtlms/core";
+import { getTenantWebHost } from "@/lib/constants";
 
 import type {
   PageCreationStatus,
@@ -108,9 +109,8 @@ export function BuildSequence({
   orgSlug,
   rootHost,
 }: Props) {
-  const slugLine = orgSlug
-    ? `${orgSlug}.${rootHost}`
-    : `your-academy.${rootHost}`;
+  const previewSlug = orgSlug || "your-academy";
+  const slugLine = getTenantWebHost(previewSlug) || `${previewSlug}.${rootHost}`;
 
   // Rotate the subhead copy every ~2.6s while building. Stops on "done"
   // so the final state doesn't keep cycling. Index uses modulo so we

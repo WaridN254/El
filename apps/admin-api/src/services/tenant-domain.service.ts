@@ -13,7 +13,7 @@ import tenantDomainRepository, {
 } from "../repositories/tenant-domain.repository";
 import tenantRepository from "../repositories/tenant.repository";
 import logger from "../utils/logger";
-import { storefrontUrlForDomain } from "../utils/tenant-domain.util";
+import { storefrontHostForSlug, storefrontUrlForDomain } from "../utils/tenant-domain.util";
 import cloudflareDomainService from "./cloudflare-domain.service";
 
 // ─── Response Types ──────────────────────────────────────────────────────────
@@ -185,7 +185,7 @@ class TenantDomainService {
       throw new BadRequestError("This subdomain is reserved");
     }
 
-    const domainName = `${slug}.${this.baseDomain}`;
+    const domainName = storefrontHostForSlug(slug);
 
     const domainExists = await tenantDomainRepository.domainNameExists(domainName, undefined, trx);
     if (domainExists) {
@@ -220,7 +220,7 @@ class TenantDomainService {
     const existing = await tenantDomainRepository.findSubdomainByTenantId(tenantId);
     if (existing) {
       const prefix = existing.subdomain_prefix || tenant.slug;
-      const expectedDomainName = `${prefix}.${this.baseDomain}`;
+      const expectedDomainName = storefrontHostForSlug(prefix);
 
       // Self-heal: update stored domain_name if base domain has changed (e.g., .com → .info env switch)
       if (existing.domain_name !== expectedDomainName) {
@@ -633,7 +633,7 @@ class TenantDomainService {
   }
 
   getSubdomainUrl(slug: string): string {
-    return `https://${slug}.${this.baseDomain}`;
+    return `https://${storefrontHostForSlug(slug)}`;
   }
 
   /**

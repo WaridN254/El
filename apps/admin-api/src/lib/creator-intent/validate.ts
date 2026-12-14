@@ -1,4 +1,5 @@
 import { BadRequestError } from "../../errors/bad-request.error";
+import { normalizeRevenueTarget } from "./derive-price";
 import type { QuizAnswers } from "./types";
 
 const COURSE_TYPES = new Set<QuizAnswers["course_type"]>([
@@ -30,13 +31,6 @@ const BUSINESS_STAGES = new Set<QuizAnswers["business_stage"]>([
   "100–1000",
   "1000–10000",
   "10000+",
-]);
-
-const REVENUE_INTENTS = new Set<QuizAnswers["revenue_intent"]>([
-  "Below ₹50k",
-  "₹50k–₹2L",
-  "₹2L–₹10L",
-  "₹10L+",
 ]);
 
 /**
@@ -78,7 +72,7 @@ export function validateQuizAnswers(value: unknown): QuizAnswers {
   const businessStage =
     typeof v.business_stage === "string" ? decodeSanitizedEntities(v.business_stage) : v.business_stage;
   const revenueIntent =
-    typeof v.revenue_intent === "string" ? decodeSanitizedEntities(v.revenue_intent) : v.revenue_intent;
+    typeof v.revenue_intent === "string" ? normalizeRevenueTarget(decodeSanitizedEntities(v.revenue_intent)) : undefined;
 
   if (typeof courseType !== "string" || !COURSE_TYPES.has(courseType as QuizAnswers["course_type"])) {
     throw new BadRequestError("quiz_answers.course_type is invalid");
@@ -89,7 +83,7 @@ export function validateQuizAnswers(value: unknown): QuizAnswers {
   if (typeof businessStage !== "string" || !BUSINESS_STAGES.has(businessStage as QuizAnswers["business_stage"])) {
     throw new BadRequestError("quiz_answers.business_stage is invalid");
   }
-  if (typeof revenueIntent !== "string" || !REVENUE_INTENTS.has(revenueIntent as QuizAnswers["revenue_intent"])) {
+  if (!revenueIntent) {
     throw new BadRequestError("quiz_answers.revenue_intent is invalid");
   }
   if (!Array.isArray(v.current_tools) || v.current_tools.some((t) => typeof t !== "string")) {
@@ -100,7 +94,7 @@ export function validateQuizAnswers(value: unknown): QuizAnswers {
     course_type: courseType as QuizAnswers["course_type"],
     creator_type: creatorType as QuizAnswers["creator_type"],
     business_stage: businessStage as QuizAnswers["business_stage"],
-    revenue_intent: revenueIntent as QuizAnswers["revenue_intent"],
+    revenue_intent: revenueIntent,
     current_tools: v.current_tools as string[],
   };
 }

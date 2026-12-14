@@ -3,6 +3,7 @@
 import { Button, Input, Label } from "@open-mtlms/core";
 import { ArrowRight, Globe, Sparkles } from "lucide-react";
 
+import { getTenantWebHost } from "@/lib/constants";
 import { slugifyOrgName } from "@/stores/onboarding-quiz-store";
 
 interface Props {
@@ -26,6 +27,7 @@ export function OrgNameStep({
 }: Props) {
   const slug = slugifyOrgName(orgName);
   const previewSlug = slug || "your-academy";
+  const previewHost = getTenantWebHost(previewSlug) || `${previewSlug}.${rootHost}`;
   const canContinue = orgName.trim().length >= 2;
   const greeting = firstName ? `Welcome, ${firstName}` : "Welcome";
 
@@ -94,12 +96,11 @@ export function OrgNameStep({
           </div>
           <div className="mt-1.5 break-all font-mono text-sm font-semibold text-foreground sm:text-base">
             <span
-              key={previewSlug}
+              key={previewHost}
               className="inline-block animate-in fade-in slide-in-from-left-1 duration-200 text-primary"
             >
-              {previewSlug}
+              {previewHost}
             </span>
-            <span className="text-muted-foreground">.{rootHost}</span>
           </div>
         </div>
 

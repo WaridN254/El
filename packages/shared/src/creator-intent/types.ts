@@ -5,6 +5,11 @@ import type { CourseMode, CourseType } from "../types/course";
 export type { CourseMode, CourseType };
 
 // Quiz answers captured by the signup wizard.
+export const USD_REVENUE_TARGETS = ["Below $500", "$500–$2,000", "$2,000–$10,000", "$10,000+"] as const;
+
+export type UsdRevenueTarget = (typeof USD_REVENUE_TARGETS)[number];
+type LegacyRevenueTarget = "Below ₹50k" | "₹50k–₹2L" | "₹2L–₹10L" | "₹10L+";
+
 export interface QuizAnswers {
   course_type:
     | "Recorded courses"
@@ -27,7 +32,7 @@ export interface QuizAnswers {
     | "Finance / Trading"
     | "Other";
   business_stage: "0–100" | "100–1000" | "1000–10000" | "10000+";
-  revenue_intent: "Below ₹50k" | "₹50k–₹2L" | "₹2L–₹10L" | "₹10L+";
+  revenue_intent: UsdRevenueTarget | LegacyRevenueTarget;
   current_tools: string[];
 }
 
@@ -93,7 +98,8 @@ export interface CreatorIntentProfile {
   category_slug: CategorySlug;
   course_mode: CourseMode;
   course_type_enum: CourseTypeEnum;
-  suggested_price_inr: number;
+  suggested_price_usd?: number;
+  suggested_price_inr?: number;
   ai_hints: AiHints;
   generation_source: "gemini" | "fallback";
 }

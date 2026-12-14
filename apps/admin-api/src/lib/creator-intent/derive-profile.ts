@@ -1,5 +1,5 @@
 // Mirror of packages/shared/src/creator-intent/derive-profile.ts.
-import { derivePriceINR } from "./derive-price";
+import { derivePriceUSD } from "./derive-price";
 import { pickDefaultTemplate } from "./template-mapping";
 import type {
   CourseMode,
@@ -87,7 +87,7 @@ export function deriveCreatorIntentProfile(
     category_slug: pick.category_slug,
     course_mode: inferCourseMode(answers.course_type),
     course_type_enum: inferCourseTypeEnum(answers.course_type),
-    suggested_price_inr: derivePriceINR(
+    suggested_price_usd: derivePriceUSD(
       answers.revenue_intent,
       answers.course_type,
     ),

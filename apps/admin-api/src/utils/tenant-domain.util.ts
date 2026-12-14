@@ -65,8 +65,16 @@ export async function getTenantBaseUrl(tenantId: string): Promise<string> {
  * production, http://<slug>.lvh.me:3620 locally. Pass no slug for the root.
  */
 export function storefrontUrlForSlug(slug?: string | null): string {
-  const host = slug ? `${slug}.${config.BASE_DOMAIN}` : config.BASE_DOMAIN;
+  const host = slug ? storefrontHostForSlug(slug) : config.BASE_DOMAIN;
   return platformStorefrontUrl(host);
+}
+
+export function storefrontHostForSlug(slug: string): string {
+  const { STOREFRONT_ALIAS_TENANT, STOREFRONT_ALIAS_URL } = process.env;
+  if (slug === STOREFRONT_ALIAS_TENANT && STOREFRONT_ALIAS_URL) {
+    return new URL(STOREFRONT_ALIAS_URL).hostname;
+  }
+  return `${slug}.${config.BASE_DOMAIN}`;
 }
 
 export function storefrontUrlForDomain(domainName: string, domainType: domain_type): string {

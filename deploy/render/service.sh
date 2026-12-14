@@ -31,6 +31,8 @@ case "$action" in
         corepack pnpm db:migrate
         if [[ "$app" == console-api ]]; then
           corepack pnpm exec tsx deploy/render/bootstrap.ts
+        elif [[ "$app" == admin-api && -n "${STOREFRONT_ALIAS_TENANT:-}" ]]; then
+          corepack pnpm exec tsx deploy/render/storefront-alias.ts
         fi
         cd "apps/$app"
         exec node dist/index.js

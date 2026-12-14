@@ -1,4 +1,4 @@
-import type { QuizAnswers } from "@open-mtlms/shared";
+import { USD_REVENUE_TARGETS, type QuizAnswers } from "@open-mtlms/shared";
 
 // Verbatim from the plan's feedback doc. Order matters, auto-advance on
 // single-select answers; multi-select question shows "Next" button.
@@ -55,9 +55,9 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: "revenue_intent",
     label: "Monthly income target from teaching?",
-    helper: "We'll suggest pricing, you can edit it later",
+    helper: "Choose a target in US dollars. You can edit the suggested pricing later.",
     multi: false,
-    options: ["Below ₹50k", "₹50k–₹2L", "₹2L–₹10L", "₹10L+"],
+    options: [...USD_REVENUE_TARGETS],
   },
   {
     id: "current_tools",

@@ -25,7 +25,11 @@ export const WEB_BASE_URL = webBaseRaw ? webBaseRaw.replace(/\/$/, "") : "";
  * @param path - Path to append (e.g. "/self-paced"). Omit for base URL only.
  */
 export function getTenantWebUrl(tenantSlug: string | undefined, path = ""): string {
-  if (!WEB_BASE_URL) {
+  const aliasUrl = tenantSlug && tenantSlug === process.env.NEXT_PUBLIC_STOREFRONT_ALIAS_TENANT
+    ? process.env.NEXT_PUBLIC_STOREFRONT_ALIAS_URL
+    : undefined;
+  const baseUrl = aliasUrl || WEB_BASE_URL;
+  if (!baseUrl) {
     if (isDev) {
       const base = tenantSlug ? `http://${tenantSlug}.${ROOT_DOMAIN}:3620` : `http://${ROOT_DOMAIN}:3620`;
       const pathPart = path ? (path.startsWith("/") ? path : `/${path}`) : "";
@@ -34,8 +38,8 @@ export function getTenantWebUrl(tenantSlug: string | undefined, path = ""): stri
     return "";
   }
   try {
-    const url = new URL(WEB_BASE_URL);
-    if (tenantSlug) {
+    const url = new URL(baseUrl);
+    if (tenantSlug && !aliasUrl) {
       url.hostname = `${tenantSlug}.${url.hostname}`;
     }
     const pathPart = path ? (path.startsWith("/") ? path : `/${path}`) : "";
