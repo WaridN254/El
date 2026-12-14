@@ -34,6 +34,9 @@ case "$action" in
         elif [[ "$app" == admin-api && -n "${STOREFRONT_ALIAS_TENANT:-}" ]]; then
           corepack pnpm exec tsx deploy/render/storefront-alias.ts
         fi
+        if [[ "$app" == admin-api && -n "${EXISTING_SCHOOL_TRIAL_SLUG:-}" ]]; then
+          corepack pnpm exec tsx deploy/render/start-existing-trial.ts
+        fi
         cd "apps/$app"
         exec node dist/index.js
         ;;
