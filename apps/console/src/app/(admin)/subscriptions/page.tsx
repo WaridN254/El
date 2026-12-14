@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { useCancelSubscription, useGetAllSubscriptions } from '@/lib/api/hooks';
+import { FREE_TRIAL_LABEL, isFreeTrial } from '@/lib/api/subscriptions';
 import type {
   BillingCycle,
   Currency,
@@ -61,7 +62,13 @@ export default function SubscriptionsPage() {
 
   const cancelSubscriptionMutation = useCancelSubscription();
 
-  const subscriptions = subscriptionsData?.data ?? [];
+  const subscriptions = (subscriptionsData?.data ?? []).map((subscription) => ({
+    ...subscription,
+    freeTrial: isFreeTrial(
+      subscription.status,
+      subscription.billing_provider_name,
+    ),
+  }));
   const total = subscriptionsData?.total ?? 0;
   const totalPages = subscriptionsData?.totalPages ?? 1;
 
@@ -450,11 +457,12 @@ export default function SubscriptionsPage() {
                           href={`/subscriptions/${sub.id}?tenant=${sub.tenant_id}`}
                           className='font-medium text-textPrimary hover:text-primary hover:underline'
                         >
-                          {sub.plan_name_snapshot}
+                          {sub.freeTrial ? FREE_TRIAL_LABEL : sub.plan_name_snapshot}
                         </Link>
                         <div className='text-xs text-textSecondary'>
-                          v{sub.plan_version_snapshot ?? 1} &middot;{' '}
-                          {sub.plan_code_snapshot}
+                          {sub.freeTrial
+                            ? `${sub.plan_name_snapshot} features`
+                            : `v${sub.plan_version_snapshot ?? 1} · ${sub.plan_code_snapshot}`}
                         </div>
                       </td>
                       <td className='px-6 py-4'>
@@ -465,16 +473,16 @@ export default function SubscriptionsPage() {
                           {formatCurrency(sub.price_snapshot, sub.currency)}
                         </div>
                         <div className='text-xs capitalize text-textSecondary'>
-                          {sub.billing_cycle.toLowerCase()} &middot;{' '}
-                          {sub.currency}
+                          {sub.freeTrial
+                            ? 'No billing'
+                            : `${sub.billing_cycle.toLowerCase()} · ${sub.currency}`}
                         </div>
                       </td>
                       <td className='px-6 py-4'>
                         <div className='text-sm text-textPrimary'>
-                          {new Date(
-                            sub.current_period_start,
-                          ).toLocaleDateString()}{' '}
-                          &ndash;{' '}
+                          {sub.freeTrial
+                            ? 'Ends '
+                            : `${new Date(sub.current_period_start).toLocaleDateString()} – `}
                           {new Date(
                             sub.current_period_end,
                           ).toLocaleDateString()}
@@ -587,7 +595,9 @@ export default function SubscriptionsPage() {
             </h3>
             <p className='mb-3 text-sm text-textSecondary'>
               Cancel subscription for <strong>{cancelModal.tenant_name}</strong>{' '}
-              ({cancelModal.plan_name_snapshot}).
+              ({isFreeTrial(cancelModal.status, cancelModal.billing_provider_name)
+                ? FREE_TRIAL_LABEL
+                : cancelModal.plan_name_snapshot}).
             </p>
             <div className='space-y-4'>
               <div>

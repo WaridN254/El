@@ -58,6 +58,7 @@ import {
   useUpdateEntitlementUsage,
   useUpdateTenantApplication,
 } from '@/lib/api/hooks';
+import { FREE_TRIAL_LABEL, isFreeTrial } from '@/lib/api/subscriptions';
 import { exportTenantStaffMembers } from '@/lib/api/tenants';
 import type {
   AddonSource,
@@ -159,7 +160,13 @@ export default function TenantDetailPage() {
   const grantAppMutation = useGrantApplicationToTenant();
   const updateTenantAppMutation = useUpdateTenantApplication();
 
-  const subscriptions = subscriptionsData?.data ?? [];
+  const subscriptions = (subscriptionsData?.data ?? []).map((subscription) => ({
+    ...subscription,
+    freeTrial: isFreeTrial(
+      subscription.status,
+      subscription.billing_provider_name,
+    ),
+  }));
   const plans = plansData?.plans ?? [];
   const planVersions = planVersionsData?.versions ?? [];
   const entitlements = entitlementsData?.data ?? [];
@@ -413,7 +420,16 @@ export default function TenantDetailPage() {
       .join(' ') ??
     '';
   const ownerEmail = tenant.owner?.email ?? '';
-  const planName = tenant.active_subscription?.plan_name_snapshot ?? 'No plan';
+  const activeSubscription = tenant.active_subscription;
+  const freeTrial = isFreeTrial(
+    activeSubscription?.status,
+    activeSubscription?.billing_provider_name,
+  );
+  const planName = activeSubscription?.plan_name_snapshot ?? 'No plan';
+  const subscriptionName = freeTrial ? FREE_TRIAL_LABEL : planName;
+  const periodEnd = activeSubscription?.current_period_end
+    ? new Date(activeSubscription.current_period_end).toLocaleDateString()
+    : '-';
   const createdDate = tenant.created_at
     ? new Date(tenant.created_at).toLocaleDateString()
     : 'N/A';
@@ -437,7 +453,9 @@ export default function TenantDetailPage() {
       type: 'subscription',
       title: 'Subscription',
       detail: tenant.active_subscription
-        ? `${planName} • ${tenant.active_subscription.status ?? 'Active'}`
+        ? freeTrial
+          ? `${FREE_TRIAL_LABEL} · Ends ${periodEnd}`
+          : `${planName} • ${tenant.active_subscription.status ?? 'Active'}`
         : 'No active plan',
       time: createdDate,
       icon: DollarSign,
@@ -571,15 +589,17 @@ export default function TenantDetailPage() {
           <div className='grid grid-cols-4 gap-6 border-t border-border pt-6'>
             <div>
               <div className='mb-2 text-sm text-textSecondary'>
-                Current Plan
+                Current subscription
               </div>
               <div className='text-xl font-bold text-textPrimary'>
-                {planName}
+                {subscriptionName}
               </div>
               <div className='mt-1 text-xs text-textSecondary'>
-                {tenant.active_subscription?.price_snapshot != null
-                  ? `${tenant.active_subscription.currency ?? ''} ${tenant.active_subscription.price_snapshot}/mo`
-                  : '-'}
+                {freeTrial
+                  ? `${planName} features · Ends ${periodEnd}`
+                  : tenant.active_subscription?.price_snapshot != null
+                    ? `${tenant.active_subscription.currency ?? ''} ${tenant.active_subscription.price_snapshot}/mo`
+                    : '-'}
               </div>
             </div>
             <div>
@@ -2447,42 +2467,42 @@ export default function TenantDetailPage() {
                         <div className='mb-4 rounded-lg bg-gradient-to-br from-primary-50 to-primary-100 p-5'>
                           <div className='mb-3 flex items-center justify-between'>
                             <div className='text-sm font-medium text-primary'>
-                              Current Plan
+                              Current subscription
                             </div>
                             <span className='text-xs font-semibold text-primary'>
-                              {tenant.active_subscription.status ?? 'Active'}
+                              {freeTrial
+                                ? 'Trial active'
+                                : tenant.active_subscription.status ?? 'Active'}
                             </span>
                           </div>
                           <div className='mb-1 text-2xl font-bold text-textPrimary'>
-                            {planName}
+                            {subscriptionName}
                           </div>
                           <div className='mb-4 text-sm text-textSecondary'>
-                            {tenant.active_subscription.price_snapshot !=
-                              null && tenant.active_subscription.currency
-                              ? `${tenant.active_subscription.currency} ${tenant.active_subscription.price_snapshot}/mo`
-                              : '-'}
+                            {freeTrial
+                              ? 'No charge during trial'
+                              : tenant.active_subscription.price_snapshot != null &&
+                                  tenant.active_subscription.currency
+                                ? `${tenant.active_subscription.currency} ${tenant.active_subscription.price_snapshot}/mo`
+                                : '-'}
                           </div>
                           <div className='grid grid-cols-2 gap-4'>
                             <div>
                               <div className='mb-1 text-xs text-textSecondary'>
-                                Billing Cycle
+                                {freeTrial ? 'Included features' : 'Billing Cycle'}
                               </div>
                               <div className='text-sm font-semibold text-textPrimary'>
-                                {tenant.active_subscription.billing_cycle ??
-                                  '-'}
+                                {freeTrial
+                                  ? planName
+                                  : tenant.active_subscription.billing_cycle ?? '-'}
                               </div>
                             </div>
                             <div>
                               <div className='mb-1 text-xs text-textSecondary'>
-                                Current Period End
+                                {freeTrial ? 'Trial ends' : 'Current Period End'}
                               </div>
                               <div className='text-sm font-semibold text-textPrimary'>
-                                {tenant.active_subscription.current_period_end
-                                  ? new Date(
-                                      tenant.active_subscription
-                                        .current_period_end,
-                                    ).toLocaleDateString()
-                                  : '-'}
+                                {periodEnd}
                               </div>
                             </div>
                           </div>
@@ -2897,10 +2917,19 @@ export default function TenantDetailPage() {
                             className='border-b border-border hover:bg-bgGray'
                           >
                             <td className='px-6 py-4 font-medium text-textPrimary'>
-                              {sub.plan_name_snapshot ?? sub.plan_name ?? '-'}
+                              {sub.freeTrial
+                                ? FREE_TRIAL_LABEL
+                                : sub.plan_name_snapshot ?? sub.plan_name ?? '-'}
+                              {sub.freeTrial && (
+                                <div className='text-xs text-textSecondary'>
+                                  {sub.plan_name_snapshot} features
+                                </div>
+                              )}
                             </td>
                             <td className='px-6 py-4 text-sm text-textSecondary'>
-                              {sub.billing_cycle} / {sub.currency}
+                              {sub.freeTrial
+                                ? 'No billing'
+                                : `${sub.billing_cycle} / ${sub.currency}`}
                             </td>
                             <td className='px-6 py-4 text-sm'>
                               <span className='font-medium text-textPrimary'>
@@ -2908,16 +2937,17 @@ export default function TenantDetailPage() {
                                 {sub.price_snapshot ?? sub.price ?? '-'}
                               </span>
                               <span className='ml-2 text-xs font-semibold text-success'>
-                                {sub.status}
+                                {sub.freeTrial ? 'Trial active' : sub.status}
                               </span>
                             </td>
                             <td className='px-6 py-4 text-sm text-textSecondary'>
-                              {sub.current_period_start
-                                ? new Date(
-                                    sub.current_period_start,
-                                  ).toLocaleDateString()
-                                : '-'}{' '}
-                              –{' '}
+                              {sub.freeTrial ? 'Ends ' : (
+                                <>
+                                  {sub.current_period_start
+                                    ? new Date(sub.current_period_start).toLocaleDateString()
+                                    : '-'}{' '}–{' '}
+                                </>
+                              )}
                               {sub.current_period_end
                                 ? new Date(
                                     sub.current_period_end,
@@ -2933,10 +2963,10 @@ export default function TenantDetailPage() {
                                   onClick={() => {
                                     setCancelSubModal({
                                       id: sub.id,
-                                      plan_name:
-                                        sub.plan_name_snapshot ??
-                                        sub.plan_name ??
-                                        'this plan',
+                                      plan_name: sub.freeTrial
+                                        ? FREE_TRIAL_LABEL
+                                        : sub.plan_name_snapshot ?? sub.plan_name ??
+                                          'this plan',
                                     });
                                     setCancelSubForm({
                                       reason: '',

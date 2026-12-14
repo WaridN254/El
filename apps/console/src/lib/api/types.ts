@@ -590,6 +590,7 @@ export interface Tenant {
   active_plan_name?: string | null;
   active_plan_code?: string | null;
   active_plan_status?: string | null;
+  active_billing_provider_name?: string | null;
   active_billing_cycle?: string | null;
   active_period_start?: string | null;
   active_period_end?: string | null;
@@ -602,6 +603,7 @@ export interface Tenant {
     plan_code_snapshot?: string;
     status: string;
     billing_cycle?: string;
+    billing_provider_name?: string | null;
     currency?: string;
     price_snapshot?: number;
     current_period_start?: string;
@@ -1025,6 +1027,7 @@ export interface Subscription {
   /** @deprecated use plan_name_snapshot */
   plan_name?: string;
   billing_cycle: BillingCycle;
+  billing_provider_name?: string | null;
   currency: Currency;
   original_price?: number;
   discount_applied?: number;
@@ -1782,6 +1785,7 @@ export interface DashboardStats {
     price: number;
     currency: string;
     billing_cycle: string;
+    billing_provider_name?: string | null;
     created_at: string;
   }>;
 }

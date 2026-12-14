@@ -9,6 +9,15 @@ import {
   UpgradeSubscriptionRequest,
 } from './types';
 
+export const FREE_TRIAL_LABEL = '14-day free trial';
+
+export function isFreeTrial(
+  status: string | null | undefined,
+  provider: string | null | undefined,
+): boolean {
+  return status === 'TRIALING' && provider === 'FREE';
+}
+
 /**
  * List subscriptions for a tenant
  * GET /admin/tenants/:tenantId/subscriptions

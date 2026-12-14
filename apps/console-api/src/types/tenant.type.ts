@@ -78,6 +78,7 @@ export interface TenantResponse {
   active_plan_name?: string | null;
   active_plan_code?: string | null;
   active_plan_status?: string | null;
+  active_billing_provider_name?: string | null;
   active_billing_cycle?: string | null;
   active_period_start?: Date | null;
   active_period_end?: Date | null;
@@ -407,6 +408,7 @@ export interface SubscriptionResponse {
   plan_version_snapshot: number;
   // Billing
   billing_cycle: BillingCycle;
+  billing_provider_name: string | null;
   currency: Currency;
   original_price: number;
   discount_applied: number;

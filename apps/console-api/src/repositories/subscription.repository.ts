@@ -32,6 +32,7 @@ interface Subscription {
   discount_applied: number;
   price_snapshot: number;
   billing_provider_id: string | null;
+  billing_provider_name: string | null;
   external_subscription_id: string | null;
   external_customer_id: string | null;
   started_at: Date;
@@ -320,6 +321,7 @@ class SubscriptionRepository {
           "subscriptions.discount_applied",
           "subscriptions.price_snapshot",
           "subscriptions.billing_provider_id",
+          "subscriptions.billing_provider_name",
           "subscriptions.external_subscription_id",
           "subscriptions.external_customer_id",
           "subscriptions.started_at",
@@ -750,6 +752,7 @@ class SubscriptionRepository {
       discount_applied: Number(row.discount_applied),
       price_snapshot: Number(row.price_snapshot),
       billing_provider_id: row.billing_provider_id as string | null,
+      billing_provider_name: row.billing_provider_name as string | null,
       external_subscription_id: row.external_subscription_id as string | null,
       external_customer_id: row.external_customer_id as string | null,
       started_at: row.started_at as Date,

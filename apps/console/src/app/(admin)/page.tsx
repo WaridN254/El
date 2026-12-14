@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { useGetDashboardStats } from '@/lib/api/hooks';
+import { FREE_TRIAL_LABEL, isFreeTrial } from '@/lib/api/subscriptions';
 
 import StatusBadge from '@/components/common/StatusBadge';
 
@@ -459,8 +460,9 @@ export default function DashboardPage() {
                           {sub.tenant_name}
                         </Link>
                         <div className='text-xs text-textSecondary'>
-                          {sub.plan_name} &middot;{' '}
-                          {sub.billing_cycle.toLowerCase()}
+                          {isFreeTrial(sub.status, sub.billing_provider_name)
+                            ? `${FREE_TRIAL_LABEL} · ${sub.plan_name} features`
+                            : `${sub.plan_name} · ${sub.billing_cycle.toLowerCase()}`}
                         </div>
                       </div>
                     </div>

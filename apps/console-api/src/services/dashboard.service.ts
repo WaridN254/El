@@ -8,6 +8,11 @@ class DashboardService {
    * All queries run in parallel for maximum performance.
    */
   async getStats(): Promise<DashboardStatsResponse> {
+    const planLabel = sql<string>`CASE
+      WHEN subscriptions.status = 'TRIALING' AND subscriptions.billing_provider_name = 'FREE'
+        THEN '14-day free trial'
+      ELSE subscriptions.plan_name_snapshot
+    END`;
     const [
       tenantCounts,
       subscriptionCounts,
@@ -52,11 +57,11 @@ class DashboardService {
       db
         .selectFrom("subscriptions")
         .select([
-          "plan_name_snapshot",
+          planLabel.as("plan_name"),
           "status",
           db.fn.countAll().as("count"),
         ])
-        .groupBy(["plan_name_snapshot", "status"])
+        .groupBy([planLabel, "status"])
         .orderBy(db.fn.countAll(), "desc")
         .execute(),
 
@@ -95,6 +100,7 @@ class DashboardService {
           "subscriptions.price_snapshot",
           "subscriptions.currency",
           "subscriptions.billing_cycle",
+          "subscriptions.billing_provider_name",
           "subscriptions.created_at",
         ])
         .orderBy("subscriptions.created_at", "desc")
@@ -142,7 +148,7 @@ class DashboardService {
         active_assignments: Number(appAssignments?.count ?? 0),
       },
       plan_distribution: planDistribution.map((row) => ({
-        plan_name: row.plan_name_snapshot,
+        plan_name: row.plan_name,
         status: row.status as string,
         count: Number(row.count),
       })),
@@ -162,6 +168,7 @@ class DashboardService {
         price: Number(s.price_snapshot),
         currency: s.currency,
         billing_cycle: s.billing_cycle,
+        billing_provider_name: s.billing_provider_name,
         created_at: s.created_at as Date,
       })),
     };

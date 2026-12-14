@@ -36,6 +36,7 @@ import {
   useReactivateTenant,
   useSuspendTenant,
 } from '@/lib/api/hooks';
+import { FREE_TRIAL_LABEL, isFreeTrial } from '@/lib/api/subscriptions';
 import { exportTenants } from '@/lib/api/tenants';
 import { TenantStatus } from '@/lib/api/types';
 import { tenantStorefrontHost } from '@/lib/brand';
@@ -473,6 +474,10 @@ export default function TenantsPage() {
                         null);
                     const ownerEmail =
                       tenant.owner_email ?? tenant.owner?.email ?? null;
+                    const freeTrial = isFreeTrial(
+                      tenant.active_plan_status,
+                      tenant.active_billing_provider_name,
+                    );
                     return (
                       <tr
                         key={tenant.id}
@@ -543,15 +548,24 @@ export default function TenantsPage() {
                             <div>
                               <div className='flex items-center gap-2'>
                                 <span className='text-sm font-medium text-textPrimary'>
-                                  {tenant.active_plan_name}
+                                  {freeTrial
+                                    ? FREE_TRIAL_LABEL
+                                    : tenant.active_plan_name}
                                 </span>
-                                {tenant.active_plan_status === 'TRIALING' && (
+                                {!freeTrial && tenant.active_plan_status === 'TRIALING' && (
                                   <span className='text-primary text-[10px] font-semibold'>
                                     Trial
                                   </span>
                                 )}
                               </div>
-                              {tenant.active_period_start &&
+                              {freeTrial ? (
+                                <div className='mt-0.5 text-xs text-textSecondary'>
+                                  {tenant.active_plan_name} features
+                                  {tenant.active_period_end && (
+                                    <> · Ends {new Date(tenant.active_period_end).toLocaleDateString()}</>
+                                  )}
+                                </div>
+                              ) : tenant.active_period_start &&
                                 tenant.active_period_end && (
                                   <div className='text-xs text-textSecondary mt-0.5'>
                                     {new Date(
@@ -563,7 +577,7 @@ export default function TenantsPage() {
                                     ).toLocaleDateString()}
                                   </div>
                                 )}
-                              {tenant.active_billing_cycle && (
+                              {!freeTrial && tenant.active_billing_cycle && (
                                 <div className='text-xs text-textSecondary capitalize'>
                                   {tenant.active_billing_cycle.toLowerCase()}
                                 </div>

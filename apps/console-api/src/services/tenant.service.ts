@@ -271,6 +271,7 @@ class TenantService {
           plan_name_snapshot: activeSubscription.plan_name_snapshot,
           plan_version_snapshot: activeSubscription.plan_version_snapshot,
           billing_cycle: activeSubscription.billing_cycle as "MONTHLY" | "YEARLY",
+          billing_provider_name: activeSubscription.billing_provider_name,
           currency: activeSubscription.currency as "INR" | "USD",
           original_price: Number(activeSubscription.original_price),
           discount_applied: Number(activeSubscription.discount_applied),
@@ -659,6 +660,8 @@ class TenantService {
       base.active_plan_code = extra.active_plan_code as string | null;
     if (extra.active_plan_status !== undefined)
       base.active_plan_status = extra.active_plan_status as string | null;
+    if (extra.active_billing_provider_name !== undefined)
+      base.active_billing_provider_name = extra.active_billing_provider_name as string | null;
     if (extra.active_billing_cycle !== undefined)
       base.active_billing_cycle = extra.active_billing_cycle as string | null;
     if (extra.active_period_start !== undefined)

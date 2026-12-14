@@ -744,6 +744,7 @@ class SubscriptionService {
     original_price: number;
     discount_applied: number;
     price_snapshot: number;
+    billing_provider_name: string | null;
     external_subscription_id: string | null;
     external_customer_id: string | null;
     started_at: Date;
@@ -767,6 +768,7 @@ class SubscriptionService {
       original_price: subscription.original_price,
       discount_applied: subscription.discount_applied,
       price_snapshot: subscription.price_snapshot,
+      billing_provider_name: subscription.billing_provider_name,
       external_subscription_id: subscription.external_subscription_id,
       external_customer_id: subscription.external_customer_id,
       started_at: subscription.started_at,

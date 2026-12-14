@@ -45,6 +45,7 @@ export interface DashboardStatsResponse {
     price: number;
     currency: string;
     billing_cycle: string;
+    billing_provider_name: string | null;
     created_at: Date;
   }>;
 }

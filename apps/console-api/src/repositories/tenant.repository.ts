@@ -42,6 +42,7 @@ export interface TenantListRow extends Tenant {
   active_plan_name?: string | null;
   active_plan_code?: string | null;
   active_plan_status?: string | null;
+  active_billing_provider_name?: string | null;
   active_billing_cycle?: string | null;
   active_period_start?: Date | null;
   active_period_end?: Date | null;
@@ -185,6 +186,7 @@ class TenantRepository {
         "plan_name_snapshot",
         "plan_code_snapshot",
         "status",
+        "billing_provider_name",
         "billing_cycle",
         "current_period_start",
         "current_period_end",
@@ -222,6 +224,7 @@ class TenantRepository {
         "active_sub.plan_name_snapshot as active_plan_name",
         "active_sub.plan_code_snapshot as active_plan_code",
         "active_sub.status as active_plan_status",
+        "active_sub.billing_provider_name as active_billing_provider_name",
         "active_sub.billing_cycle as active_billing_cycle",
         "active_sub.current_period_start as active_period_start",
         "active_sub.current_period_end as active_period_end",
@@ -429,6 +432,7 @@ class TenantRepository {
     plan_name_snapshot: string;
     plan_version_snapshot: number;
     billing_cycle: string;
+    billing_provider_name: string | null;
     currency: string;
     original_price: string | number;
     discount_applied: string | number;
@@ -454,6 +458,7 @@ class TenantRepository {
         "plan_name_snapshot",
         "plan_version_snapshot",
         "billing_cycle",
+        "billing_provider_name",
         "currency",
         "original_price",
         "discount_applied",
@@ -528,6 +533,7 @@ class TenantRepository {
       active_plan_name: row.active_plan_name as string | null | undefined,
       active_plan_code: row.active_plan_code as string | null | undefined,
       active_plan_status: row.active_plan_status as string | null | undefined,
+      active_billing_provider_name: row.active_billing_provider_name as string | null | undefined,
       active_billing_cycle: row.active_billing_cycle as string | null | undefined,
       active_period_start: row.active_period_start
         ? new Date(row.active_period_start as string)

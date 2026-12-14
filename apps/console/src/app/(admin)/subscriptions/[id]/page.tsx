@@ -7,6 +7,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useGetEntitlements } from '@/lib/api/hooks/useEntitlements';
 import { useGetSubscription } from '@/lib/api/hooks/useSubscriptions';
 import { useGetTenant } from '@/lib/api/hooks/useTenants';
+import { FREE_TRIAL_LABEL, isFreeTrial } from '@/lib/api/subscriptions';
 import { tenantStorefrontHost } from '@/lib/brand';
 
 import PageHeader from '@/components/common/PageHeader';
@@ -92,15 +93,22 @@ export default function SubscriptionDetailPage() {
   const linked = (entitlements?.data ?? []).filter(
     (e) => e.source_subscription_id === subscription.id,
   );
+  const freeTrial = isFreeTrial(
+    subscription.status,
+    subscription.billing_provider_name,
+  );
+  const title = freeTrial ? FREE_TRIAL_LABEL : subscription.plan_name_snapshot;
 
   return (
     <div className='p-4 md:p-8'>
       <PageHeader
-        title={subscription.plan_name_snapshot}
-        description={`Plan ${subscription.plan_code_snapshot} v${subscription.plan_version_snapshot ?? 1}`}
+        title={title}
+        description={freeTrial
+          ? `Includes ${subscription.plan_name_snapshot} features`
+          : `Plan ${subscription.plan_code_snapshot} v${subscription.plan_version_snapshot ?? 1}`}
         breadcrumbs={[
           { label: 'Subscriptions', href: '/subscriptions' },
-          { label: subscription.plan_name_snapshot },
+          { label: title },
         ]}
       />
 
@@ -136,8 +144,8 @@ export default function SubscriptionDetailPage() {
               STATUS_STYLES[subscription.status] ?? STATUS_STYLES.EXPIRED
             }`}
           >
-            {subscription.status}
-            {subscription.is_trial ? ' (trial)' : ''}
+            {freeTrial ? 'Trial active' : subscription.status}
+            {!freeTrial && subscription.is_trial ? ' (trial)' : ''}
           </span>
         </div>
 
@@ -146,22 +154,28 @@ export default function SubscriptionDetailPage() {
             label='Price'
             value={fmtMoney(subscription.price_snapshot, subscription.currency)}
           />
-          <Field
-            label='Billing cycle'
-            value={subscription.billing_cycle.toLowerCase()}
-          />
-          <Field label='Started' value={fmtDate(subscription.started_at)} />
-          <Field
-            label='Current period'
-            value={`${fmtDate(subscription.current_period_start)} to ${fmtDate(subscription.current_period_end)}`}
-          />
-          {subscription.original_price != null && (
+          {freeTrial ? (
+            <>
+              <Field label='Trial started' value={fmtDate(subscription.current_period_start)} />
+              <Field label='Trial ends' value={fmtDate(subscription.current_period_end)} />
+            </>
+          ) : (
+            <>
+              <Field label='Billing cycle' value={subscription.billing_cycle.toLowerCase()} />
+              <Field label='Started' value={fmtDate(subscription.started_at)} />
+              <Field
+                label='Current period'
+                value={`${fmtDate(subscription.current_period_start)} to ${fmtDate(subscription.current_period_end)}`}
+              />
+            </>
+          )}
+          {!freeTrial && subscription.original_price != null && (
             <Field
               label='Original price'
               value={fmtMoney(subscription.original_price, subscription.currency)}
             />
           )}
-          {subscription.discount_applied != null && (
+          {!freeTrial && subscription.discount_applied != null && (
             <Field
               label='Discount'
               value={fmtMoney(
@@ -170,7 +184,7 @@ export default function SubscriptionDetailPage() {
               )}
             />
           )}
-          {subscription.trial_ends_at && (
+          {!freeTrial && subscription.trial_ends_at && (
             <Field label='Trial ends' value={fmtDate(subscription.trial_ends_at)} />
           )}
           {subscription.cancelled_at && (
